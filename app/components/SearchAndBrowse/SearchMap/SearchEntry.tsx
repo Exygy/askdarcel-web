@@ -16,9 +16,21 @@ interface Props {
   lng: number;
   location: Location;
   onClose?: () => void;
+  number?: number;
+  showClose?: boolean;
+  onShowInList?: () => void;
 }
 
-const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
+const SearchEntry = ({
+  hit,
+  lat,
+  lng,
+  location,
+  onClose,
+  number,
+  showClose = true,
+  onShowInList,
+}: Props) => {
   const navigate = useNavigate();
   const { recurringSchedule, type } = hit;
 
@@ -51,21 +63,24 @@ const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
 
   return (
     <div className="search-entry">
-      <button
-        className="search-entry-close"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose?.();
-        }}
-        aria-label="Close"
-        type="button"
-      >
-        <XMarkIcon width={16} height={16} />
-      </button>
+      {showClose && (
+        <button
+          className="search-entry-close"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onClose?.();
+          }}
+          aria-label="Close"
+          type="button"
+        >
+          <XMarkIcon width={16} height={16} />
+        </button>
+      )}
 
       <h4 className="search-entry-name">
         <a href={detailPath} onClick={handleNavigate(detailPath)}>
+          {number !== undefined && `${number}. `}
           {hit.name}
         </a>
       </h4>
@@ -121,6 +136,16 @@ const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
             ))}
           </ul>
         </div>
+      )}
+
+      {onShowInList && (
+        <button
+          type="button"
+          className="search-entry-show-in-list"
+          onClick={onShowInList}
+        >
+          Show in list
+        </button>
       )}
     </div>
   );

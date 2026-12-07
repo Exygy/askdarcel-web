@@ -183,6 +183,13 @@ const SpotlightItems = ({
   entries: SpotlightEntry[];
 }) => {
   const [hoveredHitId, setHoveredHitId] = useState<string | null>(null);
+  const [markerHoverHitIds, setMarkerHoverHitIds] = useState<string[] | null>(
+    null
+  );
+  const [showOnMapRequest, setShowOnMapRequest] = useState<{
+    hitId: string;
+    requestId: number;
+  } | null>(null);
   const { location } = spotlight;
   const locationMarker =
     location?.latitude && location?.longitude ? (
@@ -195,6 +202,24 @@ const SpotlightItems = ({
   const hits = entries.flatMap((entry) =>
     entry.kind === "resource" ? [entry.hit] : []
   );
+  // External links have no marker, so only resources are numbered.
+  const numberByHitId = new Map(hits.map((hit, i) => [hit.id, i + 1]));
+  const highlightedHitIds =
+    markerHoverHitIds ?? (hoveredHitId ? [hoveredHitId] : []);
+
+  const handleShowOnMap = (hitId: string) =>
+    setShowOnMapRequest((prev) => ({
+      hitId,
+      requestId: (prev?.requestId ?? 0) + 1,
+    }));
+
+  const handleShowInList = (hitId: string) => {
+    const titleLink = document
+      .getElementById(`search-result-${hitId}`)
+      ?.querySelector<HTMLAnchorElement>("h3 a");
+    titleLink?.focus();
+    titleLink?.scrollIntoView({ block: "center" });
+  };
 
   if (entries.length === 0) {
     if (!locationMarker) return null;
@@ -230,9 +255,11 @@ const SpotlightItems = ({
                   <SearchResult
                     hit={entry.hit}
                     index={index}
-                    isHighlighted={hoveredHitId === entry.hit.id}
+                    number={numberByHitId.get(entry.hit.id)}
+                    isHighlighted={highlightedHitIds.includes(entry.hit.id)}
                     onMouseEnter={() => setHoveredHitId(entry.hit.id)}
                     onMouseLeave={() => setHoveredHitId(null)}
+                    onShowOnMap={() => handleShowOnMap(entry.hit.id)}
                   />
                 </li>
               ) : (
@@ -250,8 +277,12 @@ const SpotlightItems = ({
           hits={hits}
           mobileMapIsCollapsed={false}
           handleSearchMapAction={() => undefined}
-          highlightedHitId={hoveredHitId}
           showSearchAreaButton={false}
+          numbered
+          highlightedHitIds={highlightedHitIds}
+          onMarkerHover={setMarkerHoverHitIds}
+          onShowInList={handleShowInList}
+          showOnMapRequest={showOnMapRequest}
         >
           {locationMarker}
         </SearchMap>

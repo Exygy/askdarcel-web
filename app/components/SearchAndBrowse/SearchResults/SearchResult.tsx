@@ -10,32 +10,55 @@ import styles from "./SearchResults.module.scss";
 interface SearchResultProps {
   hit: SearchHit;
   index: number;
+  /** Must match the number on the result's map marker. */
+  number?: number;
   isHighlighted?: boolean;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
+  onShowOnMap?: () => void;
 }
 
 export const SearchResult = forwardRef<HTMLDivElement, SearchResultProps>(
   (props, ref) => {
-    const { hit, index, isHighlighted, onMouseEnter, onMouseLeave } = props;
+    const {
+      hit,
+      index,
+      number = index + 1,
+      isHighlighted,
+      onMouseEnter,
+      onMouseLeave,
+      onShowOnMap,
+    } = props;
+    const hasMapLocation = (hit.locations?.length ?? 0) > 0;
 
     return (
       // ref is for focusing on the first search hit when user paginates and scrolls to top
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- mouse handlers are cosmetic map-pin hover effects, not keyboard interactions
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- mouse and focus handlers only highlight the result's map marker
       <div
         className={`${styles.searchResult} ${
           isHighlighted ? styles.searchResultHighlighted : ""
         }`}
+        id={`search-result-${hit.id}`}
         ref={ref}
         tabIndex={-1}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
+        onFocus={(event) => {
+          // The card itself is focused only for scroll-to-top on a new page.
+          if (event.target !== event.currentTarget) onMouseEnter?.();
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+            onMouseLeave?.();
+          }
+        }}
       >
         <div className={styles.searchResultContentContainer}>
           <div>
             <div className={styles.titleContainer}>
               <div>
                 <h3 className={styles.title}>
+                  <span className={styles.resultNumber}>{number}. </span>
                   <Link
                     to={{
                       pathname:
@@ -81,6 +104,15 @@ export const SearchResult = forwardRef<HTMLDivElement, SearchResultProps>(
                   </span>
                 ) : (
                   renderAddressMetadata(hit)
+                )}
+                {onShowOnMap && hasMapLocation && (
+                  <button
+                    type="button"
+                    className={`no-print ${styles.showOnMap}`}
+                    onClick={onShowOnMap}
+                  >
+                    Show on map
+                  </button>
                 )}
               </div>
               {/* Once we can update all dependencies, we can add remarkBreaks as remarkPlugin here */}

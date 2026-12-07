@@ -6,7 +6,7 @@
 /**
  * Number of search results to display per page
  */
-export const HITS_PER_PAGE = 40;
+export const HITS_PER_PAGE = 20;
 
 /**
  * Default search configuration

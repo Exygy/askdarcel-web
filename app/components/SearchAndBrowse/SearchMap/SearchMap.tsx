@@ -1,4 +1,10 @@
-import React, { useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import GoogleMap from "google-map-react";
 import { Tooltip } from "react-tippy";
 import "react-tippy/dist/tippy.css";
@@ -21,6 +27,7 @@ import "./SearchMap.scss";
 import type { SearchHit, Location } from "../../../search/types";
 import config from "../../../config";
 import { SearchMapActions } from "components/SearchAndBrowse/SearchResults/SearchResults";
+import { ResultMarkerGroup, buildMarkerGroups } from "./ResultMarkerGroup";
 
 interface SearchMapProps {
   hits: SearchHit[];
@@ -33,6 +40,13 @@ interface SearchMapProps {
   resetViewCount?: number;
   showSearchAreaButton?: boolean;
   children?: React.ReactNode;
+  /** Numbered markers that match the results list, as on the results page. */
+  numbered?: boolean;
+  highlightedHitIds?: string[];
+  onMarkerHover?: (hitIds: string[] | null) => void;
+  onShowInList?: (hitId: string) => void;
+  /** A new requestId focuses the hit's marker and opens its details. */
+  showOnMapRequest?: { hitId: string; requestId: number } | null;
 }
 
 export const SearchMap = ({
@@ -45,11 +59,39 @@ export const SearchMap = ({
   resetViewCount,
   showSearchAreaButton = true,
   children,
+  numbered = false,
+  highlightedHitIds = [],
+  onMarkerHover,
+  onShowInList,
+  showOnMapRequest,
 }: SearchMapProps) => {
   const [googleMapObject, setMapObject] = useState<google.maps.Map | null>(
     null
   );
   const [clickedHitId, setClickedHitId] = useState<string | null>(null);
+  const [openGroupKey, setOpenGroupKey] = useState<string | null>(null);
+  const markerRefs = useRef(new Map<string, HTMLButtonElement>());
+  const markerGroups = useMemo(
+    () => (numbered ? buildMarkerGroups(hits) : []),
+    [numbered, hits]
+  );
+  const closeDetails = useCallback(() => setOpenGroupKey(null), []);
+
+  // A new page of results closes any open details.
+  useEffect(() => setOpenGroupKey(null), [hits]);
+
+  useEffect(() => {
+    if (!showOnMapRequest) return;
+    const group = markerGroups.find((g) =>
+      g.items.some((item) => item.hit.id === showOnMapRequest.hitId)
+    );
+    if (!group) return;
+    googleMapObject?.panTo({ lat: group.lat, lng: group.lng });
+    setOpenGroupKey(group.key);
+    requestAnimationFrame(() => markerRefs.current.get(group.key)?.focus());
+    // Only a new request should move focus, not a change of results.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showOnMapRequest?.requestId]);
   const { userLocation } = useAppContext();
   const { setBoundingBox } = useAppContextUpdater();
 
@@ -135,7 +177,28 @@ export const SearchMap = ({
     }
   }
 
-  const groupedHits = groupHitsByLocation(hits);
+  const groupedHits = numbered ? {} : groupHitsByLocation(hits);
+
+  const numberedMarkers = markerGroups.map((group) => (
+    <ResultMarkerGroup
+      key={group.key}
+      ref={(el) => {
+        if (el) markerRefs.current.set(group.key, el);
+        else markerRefs.current.delete(group.key);
+      }}
+      lat={group.lat}
+      lng={group.lng}
+      group={group}
+      isHighlighted={group.items.some((item) =>
+        highlightedHitIds.includes(item.hit.id)
+      )}
+      isOpen={openGroupKey === group.key}
+      onOpen={() => setOpenGroupKey(group.key)}
+      onClose={closeDetails}
+      onHover={(hitIds) => onMarkerHover?.(hitIds)}
+      onShowInList={onShowInList}
+    />
+  ));
 
   const markers = Object.keys(groupedHits).flatMap((key) => {
     const group = groupedHits[key];
@@ -259,7 +322,7 @@ export const SearchMap = ({
               key="search-location"
             />
           )}
-          {markers}
+          {numbered ? numberedMarkers : markers}
           {children}
         </GoogleMap>
       </div>

@@ -90,6 +90,13 @@ const ResultsPageContent = ({
   const [customMapZoom, setCustomMapZoom] = useState<number | null>(null);
   const [resetViewCount, setResetViewCount] = useState(0);
   const [hoveredHitId, setHoveredHitId] = useState<string | null>(null);
+  const [markerHoverHitIds, setMarkerHoverHitIds] = useState<string[] | null>(
+    null
+  );
+  const [showOnMapRequest, setShowOnMapRequest] = useState<{
+    hitId: string;
+    requestId: number;
+  } | null>(null);
   const { goToPage, currentPage } = useSearchPagination();
   const {
     results: searchResults,
@@ -296,6 +303,26 @@ const ResultsPageContent = ({
 
   const searchMapHitData = searchResults || { hits: [], nbHits: 0 };
 
+  const highlightedHitIds =
+    markerHoverHitIds ?? (hoveredHitId ? [hoveredHitId] : []);
+
+  const handleShowOnMap = (hitId: string) => {
+    // On mobile, the list can cover the map.
+    setIsMapCollapsed(false);
+    setShowOnMapRequest((prev) => ({
+      hitId,
+      requestId: (prev?.requestId ?? 0) + 1,
+    }));
+  };
+
+  const handleShowInList = useCallback((hitId: string) => {
+    const titleLink = document
+      .getElementById(`search-result-${hitId}`)
+      ?.querySelector<HTMLAnchorElement>("h3 a");
+    titleLink?.focus();
+    titleLink?.scrollIntoView({ block: "center" });
+  }, []);
+
   // Search mode: show initial loader before first results arrive.
   // Browse mode: show loader until map is initialized.
   const isInitialLoad =
@@ -363,9 +390,10 @@ const ResultsPageContent = ({
                     hit={hit}
                     index={index}
                     ref={index === 0 ? handleFirstResultFocus : null}
-                    isHighlighted={hoveredHitId === hit.id}
+                    isHighlighted={highlightedHitIds.includes(hit.id)}
                     onMouseEnter={() => setHoveredHitId(hit.id)}
                     onMouseLeave={() => setHoveredHitId(null)}
+                    onShowOnMap={() => handleShowOnMap(hit.id)}
                   />
                 </li>
               ))}
@@ -389,7 +417,11 @@ const ResultsPageContent = ({
         customCenter={customMapCenter}
         customZoom={customMapZoom}
         resetViewCount={resetViewCount}
-        highlightedHitId={hoveredHitId}
+        numbered
+        highlightedHitIds={highlightedHitIds}
+        onMarkerHover={setMarkerHoverHitIds}
+        onShowInList={handleShowInList}
+        showOnMapRequest={showOnMapRequest}
       />
     </div>
   );
