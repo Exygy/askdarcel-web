@@ -1,18 +1,15 @@
 @import "~styles/utils/_helpers.scss";
 
-// The bottom point of the marker sits on the location.
 .group {
   position: relative;
   z-index: 1;
   transform: translate(-50%, -100%);
 }
 
-// A highlighted or open marker is drawn above the others.
 .raised {
   z-index: 3;
 }
 
-// Details sit 10px below the marker's point, centered on it.
 .popup {
   position: absolute;
   top: calc(100% + 10px);

@@ -19,8 +19,6 @@ interface ResultMarkerProps {
   onMouseLeave: () => void;
 }
 
-// Numbered map marker for the search results page. The marker is a button so
-// it can be reached with Tab and opened with Enter.
 export const ResultMarker = forwardRef<HTMLButtonElement, ResultMarkerProps>(
   (
     {

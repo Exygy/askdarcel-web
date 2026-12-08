@@ -27,7 +27,25 @@ import "./SearchMap.scss";
 import type { SearchHit, Location } from "../../../search/types";
 import config from "../../../config";
 import { SearchMapActions } from "components/SearchAndBrowse/SearchResults/SearchResults";
-import { ResultMarkerGroup, buildMarkerGroups } from "./ResultMarkerGroup";
+import {
+  MarkerCluster,
+  ResultMarkerGroup,
+  buildMarkerGroups,
+  clusterMarkerGroups,
+} from "./ResultMarkerGroup";
+import { ClusterMarker } from "./ClusterMarker";
+
+const MAX_ZOOM = 21;
+
+const pixelProjector =
+  (projection: google.maps.Projection, zoom: number) =>
+  (lat: number, lng: number) => {
+    const point = projection.fromLatLngToPoint(
+      new google.maps.LatLng(lat, lng)
+    );
+    const scale = 2 ** zoom;
+    return { x: (point?.x ?? 0) * scale, y: (point?.y ?? 0) * scale };
+  };
 
 interface SearchMapProps {
   hits: SearchHit[];
@@ -40,7 +58,6 @@ interface SearchMapProps {
   resetViewCount?: number;
   showSearchAreaButton?: boolean;
   children?: React.ReactNode;
-  /** Numbered markers that match the results list, as on the results page. */
   numbered?: boolean;
   highlightedHitIds?: string[];
   onMarkerHover?: (hitIds: string[] | null) => void;
@@ -76,8 +93,36 @@ export const SearchMap = ({
     [numbered, hits]
   );
   const closeDetails = useCallback(() => setOpenGroupKey(null), []);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const pendingFocusKey = useRef<string | null>(null);
 
-  // A new page of results closes any open details.
+  const clustersAtZoom = useCallback(
+    (z: number): MarkerCluster[] => {
+      const projection = googleMapObject?.getProjection();
+      if (!projection) {
+        return markerGroups.map((group) => ({
+          key: group.key,
+          lat: group.lat,
+          lng: group.lng,
+          groups: [group],
+        }));
+      }
+      return clusterMarkerGroups(markerGroups, pixelProjector(projection, z));
+    },
+    [googleMapObject, markerGroups]
+  );
+  const clusters = useMemo(
+    () => clustersAtZoom(zoom ?? 0),
+    [clustersAtZoom, zoom]
+  );
+
+  const zoomToCluster = (cluster: MarkerCluster) => {
+    if (!googleMapObject) return;
+    const bounds = new google.maps.LatLngBounds();
+    cluster.groups.forEach((g) => bounds.extend({ lat: g.lat, lng: g.lng }));
+    googleMapObject.fitBounds(bounds, 80);
+  };
+
   useEffect(() => setOpenGroupKey(null), [hits]);
 
   useEffect(() => {
@@ -86,9 +131,22 @@ export const SearchMap = ({
       g.items.some((item) => item.hit.id === showOnMapRequest.hitId)
     );
     if (!group) return;
+    let targetZoom = zoom ?? 0;
+    while (
+      targetZoom < MAX_ZOOM &&
+      clustersAtZoom(targetZoom).some(
+        (c) => c.groups.length > 1 && c.groups.includes(group)
+      )
+    ) {
+      targetZoom += 1;
+    }
+    if (zoom !== null && targetZoom > zoom)
+      googleMapObject?.setZoom(targetZoom);
     googleMapObject?.panTo({ lat: group.lat, lng: group.lng });
     setOpenGroupKey(group.key);
-    requestAnimationFrame(() => markerRefs.current.get(group.key)?.focus());
+    const marker = markerRefs.current.get(group.key);
+    if (marker) requestAnimationFrame(() => marker.focus());
+    else pendingFocusKey.current = group.key;
     // Only a new request should move focus, not a change of results.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showOnMapRequest?.requestId]);
@@ -179,26 +237,50 @@ export const SearchMap = ({
 
   const groupedHits = numbered ? {} : groupHitsByLocation(hits);
 
-  const numberedMarkers = markerGroups.map((group) => (
-    <ResultMarkerGroup
-      key={group.key}
-      ref={(el) => {
-        if (el) markerRefs.current.set(group.key, el);
-        else markerRefs.current.delete(group.key);
-      }}
-      lat={group.lat}
-      lng={group.lng}
-      group={group}
-      isHighlighted={group.items.some((item) =>
-        highlightedHitIds.includes(item.hit.id)
-      )}
-      isOpen={openGroupKey === group.key}
-      onOpen={() => setOpenGroupKey(group.key)}
-      onClose={closeDetails}
-      onHover={(hitIds) => onMarkerHover?.(hitIds)}
-      onShowInList={onShowInList}
-    />
-  ));
+  const isGroupHighlighted = (group: MarkerCluster["groups"][number]) =>
+    group.items.some((item) => highlightedHitIds.includes(item.hit.id));
+
+  const numberedMarkers = clusters.map((cluster) => {
+    if (cluster.groups.length > 1) {
+      return (
+        <ClusterMarker
+          key={cluster.key}
+          lat={cluster.lat}
+          lng={cluster.lng}
+          cluster={cluster}
+          isHighlighted={cluster.groups.some(isGroupHighlighted)}
+          onSelect={() => zoomToCluster(cluster)}
+          onHover={(hitIds) => onMarkerHover?.(hitIds)}
+        />
+      );
+    }
+    const [group] = cluster.groups;
+    return (
+      <ResultMarkerGroup
+        key={group.key}
+        ref={(el) => {
+          if (!el) {
+            markerRefs.current.delete(group.key);
+            return;
+          }
+          markerRefs.current.set(group.key, el);
+          if (pendingFocusKey.current === group.key) {
+            pendingFocusKey.current = null;
+            requestAnimationFrame(() => el.focus());
+          }
+        }}
+        lat={group.lat}
+        lng={group.lng}
+        group={group}
+        isHighlighted={isGroupHighlighted(group)}
+        isOpen={openGroupKey === group.key}
+        onOpen={() => setOpenGroupKey(group.key)}
+        onClose={closeDetails}
+        onHover={(hitIds) => onMarkerHover?.(hitIds)}
+        onShowInList={onShowInList}
+      />
+    );
+  });
 
   const markers = Object.keys(groupedHits).flatMap((key) => {
     const group = groupedHits[key];
@@ -307,6 +389,7 @@ export const SearchMap = ({
             });
           }}
           options={createMapOptions}
+          onChange={({ zoom: newZoom }) => setZoom(newZoom)}
         >
           {userLocation.inSanFrancisco && (
             <UserLocationMarker

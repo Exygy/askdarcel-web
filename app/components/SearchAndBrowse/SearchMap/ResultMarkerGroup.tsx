@@ -20,9 +20,6 @@ export interface MarkerGroup {
   items: { hit: SearchHit; number: number }[];
 }
 
-// One marker per location. Results at the same location share a marker, and a
-// result with several locations gets a marker at each. Groups are ordered by
-// their lowest result number, which sets the Tab order of the markers.
 export const buildMarkerGroups = (hits: SearchHit[]): MarkerGroup[] => {
   const numberByHitId = new Map(hits.map((hit, i) => [hit.id, i + 1]));
   return Object.entries(groupHitsByLocation(hits))
@@ -43,7 +40,7 @@ export const buildMarkerGroups = (hits: SearchHit[]): MarkerGroup[] => {
     .sort((a, b) => a.items[0].number - b.items[0].number);
 };
 
-const joinWithAnd = (parts: string[]) =>
+export const joinWithAnd = (parts: string[]) =>
   parts.length < 2
     ? parts.join("")
     : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
@@ -66,6 +63,55 @@ export const markerAriaLabel = (group: MarkerGroup) => {
     .filter(Boolean)
     .join(", ");
 };
+
+export interface MarkerCluster {
+  key: string;
+  lat: number;
+  lng: number;
+  groups: MarkerGroup[];
+}
+
+const markerBox = (group: MarkerGroup) =>
+  group.items.length > 1 ? { w: 66, h: 40 } : { w: 32, h: 43 };
+
+export const clusterMarkerGroups = (
+  groups: MarkerGroup[],
+  toPixel: (lat: number, lng: number) => { x: number; y: number }
+): MarkerCluster[] => {
+  type Placed = {
+    group: MarkerGroup;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  };
+  const overlaps = (a: Placed, b: Placed) =>
+    Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y - a.h < b.y && b.y - b.h < a.y;
+
+  const clusters: Placed[][] = [];
+  groups.forEach((group) => {
+    const placed = {
+      group,
+      ...toPixel(group.lat, group.lng),
+      ...markerBox(group),
+    };
+    const cluster = clusters.find((c) => c.some((p) => overlaps(p, placed)));
+    if (cluster) cluster.push(placed);
+    else clusters.push([placed]);
+  });
+
+  return clusters.map((cluster) => ({
+    key: cluster.map((p) => p.group.key).join("|"),
+    lat: cluster.reduce((sum, p) => sum + p.group.lat, 0) / cluster.length,
+    lng: cluster.reduce((sum, p) => sum + p.group.lng, 0) / cluster.length,
+    groups: cluster.map((p) => p.group),
+  }));
+};
+
+export const clusterNumbers = (cluster: MarkerCluster) =>
+  Array.from(
+    new Set(cluster.groups.flatMap((g) => g.items.map((item) => item.number)))
+  ).sort((a, b) => a - b);
 
 interface ResultMarkerGroupProps {
   // google-map-react reads lat and lng from its children's props.
@@ -94,7 +140,6 @@ export const ResultMarkerGroup = forwardRef<
     useImperativeHandle(ref, () => buttonRef.current as HTMLButtonElement);
     const popupId = `marker-details-${group.key}`;
 
-    // Close the details when the user clicks elsewhere on the page.
     useEffect(() => {
       if (!isOpen) return undefined;
       const handleMouseDown = (event: MouseEvent) => {

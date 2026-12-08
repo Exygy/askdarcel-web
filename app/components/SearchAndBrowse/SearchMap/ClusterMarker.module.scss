@@ -1,0 +1,41 @@
+@import "~styles/utils/_helpers.scss";
+
+.cluster {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border: 3px solid $color-brand-dark;
+  border-radius: 16px;
+  background: $white;
+  color: $color-tertiary;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 25%));
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid $blue-700;
+    outline-offset: 2px;
+  }
+}
+
+.highlighted {
+  z-index: 3;
+  border-color: $color-tertiary;
+}
+
+.icon {
+  display: block;
+  width: 20px;
+  height: 18px;
+}

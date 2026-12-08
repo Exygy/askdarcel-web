@@ -1,6 +1,8 @@
 import type { SearchHit } from "../../../search/types";
 import {
   buildMarkerGroups,
+  clusterMarkerGroups,
+  clusterNumbers,
   markerAriaLabel,
   markerLabel,
 } from "./ResultMarkerGroup";
@@ -85,5 +87,43 @@ describe("markerAriaLabel", () => {
     expect(markerAriaLabel(group)).toBe(
       "Results 1 and 2, Tutoring and Mentoring, 73 Leland Ave"
     );
+  });
+});
+
+describe("clusterMarkerGroups", () => {
+  // One degree is 1,000 pixels, so pixel distances are easy to read.
+  const toPixel = (lat: number, lng: number) => ({
+    x: lng * 1000,
+    y: -lat * 1000,
+  });
+  const at = (id: string, lat: number, lng: number) =>
+    location(id, String(lat), String(lng), `${id} Street`);
+
+  it("combines markers that would overlap", () => {
+    const groups = buildMarkerGroups([
+      hit("1", "One", [at("a", 0, 0)]),
+      hit("2", "Two", [at("b", 0.01, 0.02)]),
+    ]);
+    const clusters = clusterMarkerGroups(groups, toPixel);
+    expect(clusters).toHaveLength(1);
+    expect(clusterNumbers(clusters[0])).toEqual([1, 2]);
+  });
+
+  it("keeps markers apart when they don't overlap", () => {
+    const groups = buildMarkerGroups([
+      hit("1", "One", [at("a", 0, 0)]),
+      hit("2", "Two", [at("b", 0, 0.04)]),
+      hit("3", "Three", [at("c", 0.05, 0)]),
+    ]);
+    expect(clusterMarkerGroups(groups, toPixel)).toHaveLength(3);
+  });
+
+  it("counts a result with two nearby locations once", () => {
+    const groups = buildMarkerGroups([
+      hit("1", "One", [at("a", 0, 0), at("b", 0.01, 0)]),
+      hit("2", "Two", [at("c", 0, 0.01)]),
+    ]);
+    const [cluster] = clusterMarkerGroups(groups, toPixel);
+    expect(clusterNumbers(cluster)).toEqual([1, 2]);
   });
 });
