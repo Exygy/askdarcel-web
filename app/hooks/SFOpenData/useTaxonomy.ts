@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { useMemo } from "react";
 import fetcher from "../../utils/fetcher";
+import type { CategoryTerm } from "../../search/categoryMatch";
 import { SF_OPEN_DATA_ENDPOINTS, SF_OPEN_DATA_SWR_CONFIG } from "./constants";
 import {
   SFTaxonomy,
@@ -215,4 +216,45 @@ export function useAllEligibilities(): SFOpenDataHookResult<SFTaxonomy[]> {
     error,
     isLoading,
   };
+}
+
+/**
+ * Every Our415 category and subcategory, with the categories each
+ * subcategory belongs to.
+ */
+export function useCategoryTerms(): SFOpenDataHookResult<CategoryTerm[]> {
+  const url = buildSoQLUrl(SF_OPEN_DATA_ENDPOINTS.taxonomy, {
+    where: buildEqualityFilter("link_type", "our415_categories"),
+    select: "DISTINCT taxonomy_term_id, taxonomy_term, parent_id",
+    limit: 1000,
+  });
+
+  const { data, error, isLoading } = useSWR<SFTaxonomy[]>(
+    "sf-category-terms",
+    () => fetcher<SFTaxonomy[]>(url),
+    {
+      ...SF_OPEN_DATA_SWR_CONFIG,
+      refreshInterval: 1000 * 60 * 60, // 1 hour
+    }
+  );
+
+  const terms = useMemo(() => {
+    if (!data) return null;
+    const nameById = new Map(
+      data.map((row) => [row.taxonomy_term_id, row.taxonomy_term])
+    );
+    const parentsByName = new Map<string, Set<string>>();
+    data.forEach((row) => {
+      const parents = parentsByName.get(row.taxonomy_term) ?? new Set();
+      const parentName = row.parent_id ? nameById.get(row.parent_id) : null;
+      if (parentName) parents.add(parentName);
+      parentsByName.set(row.taxonomy_term, parents);
+    });
+    return Array.from(parentsByName, ([name, parents]) => ({
+      name,
+      parents: Array.from(parents).sort(),
+    }));
+  }, [data]);
+
+  return { data: terms, error, isLoading };
 }

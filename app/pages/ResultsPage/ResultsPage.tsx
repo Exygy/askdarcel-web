@@ -41,7 +41,11 @@ import { PageHeader } from "components/ui/Navigation/PageHeader";
 import { BrowseHeaderSection } from "components/SearchAndBrowse/Header/BrowseHeaderSection";
 import { useTypesenseFacets } from "hooks/TypesenseHooks";
 import { categoryToSlug } from "utils/categoryIcons";
+import { buildFilterString } from "utils/filterStringBuilder";
+import { useCategoryTerms } from "hooks/SFOpenData";
+import { CategoryMatchNotice } from "components/SearchAndBrowse/SearchResults/CategoryMatchNotice";
 import { HITS_PER_PAGE } from "../../search/constants";
+import { CategoryMatch, matchCategoryQuery } from "../../search/categoryMatch";
 
 type ResultsPageMode = "search" | "browse";
 
@@ -102,6 +106,13 @@ const ResultsPageContent = ({
   } | null>(null);
   // True after "Search this area", until the visitor returns to all of SF.
   const [isMapArea, setIsMapArea] = useState(false);
+  const { data: categoryTerms, error: categoryTermsError } = useCategoryTerms();
+  // Without the category list, searches run as plain text searches.
+  const categoryTermsReady = categoryTerms !== null || !!categoryTermsError;
+  const [categoryMatch, setCategoryMatch] = useState<CategoryMatch | null>(
+    null
+  );
+  const [textSearchQuery, setTextSearchQuery] = useState<string | null>(null);
   const { goToPage, currentPage } = useSearchPagination();
   const {
     results: searchResults,
@@ -145,6 +156,8 @@ const ResultsPageContent = ({
 
     const searchQuery = searchParams.get("q");
     if (!searchQuery) return;
+    // Wait for the category list so a category search doesn't run twice.
+    if (!categoryTermsReady) return;
 
     if (isInitialSearchRef.current) {
       isInitialSearchRef.current = false;
@@ -171,7 +184,45 @@ const ResultsPageContent = ({
       clearRefinements();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location]);
+  }, [location, categoryTermsReady]);
+
+  useEffect(() => {
+    if (mode !== "search" || !categoryTermsReady) return;
+    const searchQuery = searchParams.get("q");
+    if (!searchQuery) return;
+
+    const match =
+      textSearchQuery === searchQuery
+        ? null
+        : matchCategoryQuery(searchQuery, categoryTerms ?? []);
+    const eligibilities = filterState.applied.selectedEligibilities;
+
+    if (match) {
+      setIndexUiState((prev) => ({ ...prev, query: match.rest }));
+      setGeoSearchEnabled(true);
+      setBoundingBox(SF_BOUNDING_BOX);
+      lastAppliedGeo.current = `bb:${SF_BOUNDING_BOX}`;
+      updateConfig({
+        ...buildBoundingBoxConfig(SF_BOUNDING_BOX),
+        filters: buildFilterString({ pageFilter: match.filter, eligibilities }),
+      });
+    } else if (categoryMatch) {
+      setIndexUiState((prev) => ({ ...prev, query: searchQuery }));
+      setGeoSearchEnabled(false);
+      setBoundingBox(initialBoundingBox.current);
+      lastAppliedGeo.current = "";
+      updateConfig({
+        insideBoundingBox: undefined,
+        aroundLatLng: undefined,
+        aroundRadius: undefined,
+        aroundPrecision: undefined,
+        minimumAroundRadius: undefined,
+        filters: buildFilterString({ eligibilities }),
+      });
+    }
+    setCategoryMatch(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location, categoryTermsReady, textSearchQuery]);
 
   // Browse mode: clear query and refinements when category changes.
   useEffect(() => {
@@ -296,13 +347,32 @@ const ResultsPageContent = ({
     setAroundRadius(DEFAULT_RADIUS);
     handleLocationClear();
     setIndexUiState((prev) => ({ ...prev, query: "" }));
+    if (categoryMatch) {
+      // The San Francisco area came from the category match.
+      setCategoryMatch(null);
+      setGeoSearchEnabled(false);
+      updateConfig({ insideBoundingBox: undefined });
+    }
   }, [
     filterState,
     updateConfig,
     setAroundRadius,
     handleLocationClear,
     setIndexUiState,
+    categoryMatch,
   ]);
+
+  const searchQuery = searchParams.get("q") ?? "";
+  const textSearchTotal = useResultCount(
+    categoryMatch
+      ? {
+          query: searchQuery,
+          filters: buildFilterString({
+            eligibilities: filterState.applied.selectedEligibilities,
+          }),
+        }
+      : null
+  );
 
   const handleShowAll = () => {
     if (mode === "browse") {
@@ -368,7 +438,9 @@ const ResultsPageContent = ({
   // Search mode: show initial loader before first results arrive.
   // Browse mode: show loader until map is initialized.
   const isInitialLoad =
-    mode === "search" ? !searchResults && isSearching : !isMapInitialized;
+    mode === "search"
+      ? !categoryTermsReady || (!searchResults && isSearching)
+      : !isMapInitialized;
 
   const hasNoResults =
     mode === "search"
@@ -405,6 +477,14 @@ const ResultsPageContent = ({
         }`}
       >
         <h2 className="sr-only">Search results</h2>
+        {mode === "search" && categoryMatch && !isInitialLoad && (
+          <CategoryMatchNotice
+            match={categoryMatch}
+            query={searchQuery}
+            textSearchTotal={textSearchTotal}
+            onSearchAll={() => setTextSearchQuery(searchQuery)}
+          />
+        )}
         {isInitialLoad ? (
           <div className={styles.loadingContainer}>
             <Loader />
@@ -509,6 +589,7 @@ const ResultsPageContent = ({
           <FilterHeader
             filterState={filterState}
             isSearchResultsPage
+            pageFilter={categoryMatch?.filter}
             isMapCollapsed={isMapCollapsed}
             setIsMapCollapsed={setIsMapCollapsed}
             onLocationSelect={handleLocationSelect}
