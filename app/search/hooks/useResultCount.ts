@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchContext } from "../context";
 
-export interface ResultCountParams {
-  query: string;
-  filters?: string;
-  insideBoundingBox?: number[][];
-}
+/** A query plus search parameters, such as filters and geo settings. */
+export type ResultCountParams = { query: string } & Record<string, unknown>;
 
 /** Pass null to skip the request. */
 export function useResultCount(params: ResultCountParams | null) {

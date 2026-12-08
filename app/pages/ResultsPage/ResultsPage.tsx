@@ -36,6 +36,7 @@ import {
 } from "utils";
 import { useFilterState } from "hooks/useFilterState";
 import { BrowseSubheader } from "components/SearchAndBrowse/Header/BrowseSubheader";
+import { SubcategoryFilter } from "components/SearchAndBrowse/Refinements/SubcategoryFilter";
 import { PageHeader } from "components/ui/Navigation/PageHeader";
 import { BrowseHeaderSection } from "components/SearchAndBrowse/Header/BrowseHeaderSection";
 import { useTypesenseFacets } from "hooks/TypesenseHooks";
@@ -478,7 +479,9 @@ const ResultsPageContent = ({
           <BrowseHeaderSection descriptionText="Sign up for programs and access resources." />
         </PageHeader>
         <div className={styles.container}>
-          <BrowseSubheader currentCategory={category?.name ?? ""} />
+          <BrowseSubheader currentCategory={category?.name ?? ""}>
+            {category && <SubcategoryFilter categoryName={category.name} />}
+          </BrowseSubheader>
           {isMapInitialized && (
             <FilterHeader
               filterState={filterState}
