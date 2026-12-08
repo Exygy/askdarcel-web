@@ -17,6 +17,7 @@ import {
   useSearchResults,
   useSearchPagination,
   useClearRefinements,
+  useResultCount,
 } from "../../search/hooks";
 import searchResultsStyles from "components/SearchAndBrowse/SearchResults/SearchResults.module.scss";
 import { Loader } from "components/ui/Loader";
@@ -31,6 +32,7 @@ import {
   useAppContext,
   useAppContextUpdater,
   DEFAULT_AROUND_PRECISION,
+  SF_BOUNDING_BOX,
 } from "utils";
 import { useFilterState } from "hooks/useFilterState";
 import { BrowseSubheader } from "components/SearchAndBrowse/Header/BrowseSubheader";
@@ -76,7 +78,7 @@ const ResultsPageContent = ({
   category,
   typesenseCategoryName,
 }: ResultsPageContentProps) => {
-  const { updateConfig } = useSearchConfig();
+  const { updateConfig, currentConfig } = useSearchConfig();
   const filterState = useFilterState();
 
   const [isMapCollapsed, setIsMapCollapsed] = useState(false);
@@ -97,6 +99,8 @@ const ResultsPageContent = ({
     hitId: string;
     requestId: number;
   } | null>(null);
+  // True after "Search this area", until the visitor returns to all of SF.
+  const [isMapArea, setIsMapArea] = useState(false);
   const { goToPage, currentPage } = useSearchPagination();
   const {
     results: searchResults,
@@ -146,6 +150,7 @@ const ResultsPageContent = ({
       setIndexUiState((prev) => ({ ...prev, query: searchQuery }));
     } else {
       setGeoSearchEnabled(false);
+      setIsMapArea(false);
       updateConfig({
         insideBoundingBox: undefined,
         aroundLatLng: undefined,
@@ -181,6 +186,7 @@ const ResultsPageContent = ({
     if (!category) return;
 
     setBoundingBox(undefined);
+    setIsMapArea(false);
     setAroundLatLng(`${userLocation?.coords.lat},${userLocation?.coords.lng}`);
     setAroundRadius(1600);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -233,6 +239,7 @@ const ResultsPageContent = ({
     (lat: number, lng: number, radius: number) => {
       setCustomMapCenter({ lat, lng });
       setCustomMapZoom(RADIUS_TO_ZOOM[radius] || 14);
+      setIsMapArea(false);
       goToPage(0);
 
       if (mode === "search") {
@@ -260,6 +267,7 @@ const ResultsPageContent = ({
     setCustomMapCenter(null);
     setCustomMapZoom(null);
     setResetViewCount((c) => c + 1);
+    setIsMapArea(false);
     lastAppliedGeo.current = "";
     if (initialBoundingBox.current) {
       setBoundingBox(initialBoundingBox.current);
@@ -294,6 +302,39 @@ const ResultsPageContent = ({
     handleLocationClear,
     setIndexUiState,
   ]);
+
+  const handleShowAll = () => {
+    if (mode === "browse") {
+      handleLocationClear();
+      return;
+    }
+    // Search mode starts without a location filter, so return to that.
+    setGeoSearchEnabled(false);
+    setIsMapArea(false);
+    updateConfig({
+      insideBoundingBox: undefined,
+      aroundLatLng: undefined,
+      aroundRadius: undefined,
+      aroundPrecision: undefined,
+      minimumAroundRadius: undefined,
+    });
+    setBoundingBox(initialBoundingBox.current);
+    setResetViewCount((c) => c + 1);
+    lastAppliedGeo.current = "";
+  };
+
+  const citywideTotal = useResultCount(
+    isMapArea
+      ? {
+          query,
+          filters: currentConfig.filters,
+          insideBoundingBox:
+            mode === "browse"
+              ? [SF_BOUNDING_BOX.split(",").map(Number)]
+              : undefined,
+        }
+      : null
+  );
 
   const handleFirstResultFocus = useCallback((node: HTMLDivElement | null) => {
     if (node) {
@@ -336,6 +377,7 @@ const ResultsPageContent = ({
   const handleAction = (searchMapAction: SearchMapActions) => {
     switch (searchMapAction) {
       case SearchMapActions.SearchThisArea:
+        setIsMapArea(true);
         if (mode === "search") {
           setGeoSearchEnabled(true);
         } else {
@@ -382,6 +424,9 @@ const ResultsPageContent = ({
               currentPage={currentPage}
               totalResults={searchResults?.nbHits || 0}
               onClearSearch={mode === "search" ? handleClearAll : undefined}
+              inMapArea={isMapArea}
+              citywideTotal={citywideTotal}
+              onShowAll={handleShowAll}
             />
             <ul className={searchResultsStyles.resultsList}>
               {searchMapHitData.hits.map((hit, index) => (

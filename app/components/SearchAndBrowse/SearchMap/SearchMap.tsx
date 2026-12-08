@@ -13,6 +13,7 @@ import {
   useAppContext,
   useAppContextUpdater,
   SF_MAP_BOUNDS,
+  SF_BOUNDING_BOX,
   COORDS_MID_SAN_FRANCISCO,
 } from "utils";
 import { groupHitsByLocation, computeGridOffset } from "utils/map";
@@ -196,12 +197,7 @@ export const SearchMap = ({
 
     const idleListener = googleMapObject.addListener("idle", () => {
       google.maps.event.removeListener(idleListener);
-      const bounds = googleMapObject.getBounds();
-      if (bounds) {
-        const ne = bounds.getNorthEast();
-        const sw = bounds.getSouthWest();
-        setBoundingBox(`${ne.lat()},${sw.lng()},${sw.lat()},${ne.lng()}`);
-      }
+      setBoundingBox(SF_BOUNDING_BOX);
     });
   }, [googleMapObject, resetViewCount, setBoundingBox]);
 
@@ -372,20 +368,12 @@ export const SearchMap = ({
             );
             map.fitBounds(sfBounds);
 
-            // After fitBounds settles, capture the actual rendered bounds as
-            // the initial bounding box for search queries.
+            // Every screen size starts with the same results: those in the
+            // fixed San Francisco area.
             const idleListener = map.addListener("idle", () => {
               google.maps.event.removeListener(idleListener);
-
-              const bounds = map.getBounds();
-              if (bounds) {
-                const ne = bounds.getNorthEast();
-                const sw = bounds.getSouthWest();
-                const boundingBoxString = `${ne.lat()},${sw.lng()},${sw.lat()},${ne.lng()}`;
-                setBoundingBox(boundingBoxString);
-
-                handleSearchMapAction(SearchMapActions.MapInitialized);
-              }
+              setBoundingBox(SF_BOUNDING_BOX);
+              handleSearchMapAction(SearchMapActions.MapInitialized);
             });
           }}
           options={createMapOptions}

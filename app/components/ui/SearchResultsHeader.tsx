@@ -11,10 +11,17 @@ export const SearchResultsHeader = ({
   currentPage,
   totalResults,
   onClearSearch,
+  inMapArea = false,
+  citywideTotal,
+  onShowAll,
 }: {
   currentPage: number;
   totalResults: number;
   onClearSearch?: () => void;
+  /** The results are limited to the area the visitor searched on the map. */
+  inMapArea?: boolean;
+  citywideTotal?: number | null;
+  onShowAll?: () => void;
 }) => {
   const firstResultIndex = currentPage * HITS_PER_PAGE + 1;
   const lastResultIndex = Math.min(
@@ -22,18 +29,35 @@ export const SearchResultsHeader = ({
     totalResults
   );
   return (
-    <div className={styles.searchResultsHeader}>
-      <p
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        style={{ fontWeight: 500, fontSize: 16 }}
-      >
-        Showing <span style={{ fontWeight: 700 }}>{firstResultIndex}</span> -{" "}
-        <span style={{ fontWeight: 700 }}>{lastResultIndex}</span> of{" "}
-        <span style={{ fontWeight: 700 }}>{totalResults}</span> results
-      </p>
-      <ClearSearchButton onClearAll={onClearSearch} />
-    </div>
+    <>
+      <div className={styles.searchResultsHeader}>
+        <p
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          style={{ fontWeight: 500, fontSize: 16 }}
+        >
+          Showing <span style={{ fontWeight: 700 }}>{firstResultIndex}</span> -{" "}
+          <span style={{ fontWeight: 700 }}>{lastResultIndex}</span> of{" "}
+          <span style={{ fontWeight: 700 }}>{totalResults}</span> results
+          {inMapArea && " in this map area"}
+        </p>
+        <ClearSearchButton onClearAll={onClearSearch} />
+      </div>
+      {inMapArea && citywideTotal != null && (
+        <div className={styles.citywideTotal}>
+          <p>{citywideTotal} results in all of San Francisco</p>
+          {onShowAll && (
+            <button
+              type="button"
+              className={styles.showAll}
+              onClick={onShowAll}
+            >
+              Show all of San Francisco
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 };
