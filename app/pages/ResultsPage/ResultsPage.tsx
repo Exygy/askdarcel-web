@@ -408,7 +408,8 @@ const ResultsPageContent = ({
   );
 
   const handleFirstResultFocus = useCallback((node: HTMLDivElement | null) => {
-    if (node) {
+    // Focus stays on the subcategory buttons so more can be selected.
+    if (node && !document.activeElement?.closest("[data-keeps-focus]")) {
       node.focus();
     }
   }, []);

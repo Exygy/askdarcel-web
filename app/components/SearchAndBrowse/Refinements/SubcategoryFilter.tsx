@@ -48,7 +48,7 @@ export const SubcategoryFilter = ({
   const { refine: clearSubcategories } = useClearRefinements({
     includedAttributes: ["subcategories"],
   });
-  const { results, query } = useSearchResults();
+  const { results, query, isSearching } = useSearchResults();
   const { currentConfig } = useSearchConfig();
 
   const hasSelection = items.some((item) => item.isRefined);
@@ -56,7 +56,12 @@ export const SubcategoryFilter = ({
   const categoryTotal = useResultCount(
     hasSelection ? { ...currentConfig, query } : null
   );
-  const allCount = hasSelection ? categoryTotal : results?.nbHits ?? null;
+  // Keeps the last count while a new one loads, so the buttons don't shift.
+  const lastAllCount = useRef<number | null>(null);
+  const resultsTotal = isSearching ? null : results?.nbHits;
+  const allCount =
+    (hasSelection ? categoryTotal : resultsTotal) ?? lastAllCount.current;
+  lastAllCount.current = allCount;
 
   const names = new Set(subcategories?.map((s) => s.taxonomy_term));
   const buttons: Button[] = items
@@ -131,6 +136,7 @@ export const SubcategoryFilter = ({
         className={styles.buttons}
         role="group"
         aria-label={`${categoryName} subcategories`}
+        data-keeps-focus
       >
         <button
           type="button"
