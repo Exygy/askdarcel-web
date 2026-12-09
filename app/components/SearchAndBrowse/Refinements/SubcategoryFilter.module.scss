@@ -35,6 +35,13 @@
     padding: 8px 12px;
   }
 
+  // Overrides the site-wide button focus style, which squares the corners.
+  &:active,
+  &:focus {
+    border-radius: 9999px;
+    outline: none;
+  }
+
   &:focus-visible {
     outline: 2px solid $blue-700;
     outline-offset: 2px;

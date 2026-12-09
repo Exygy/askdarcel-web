@@ -19,7 +19,10 @@
   transform: translate(-50%, -50%);
   cursor: pointer;
 
+  // Overrides the site-wide button focus style, which squares the corners.
+  &:active,
   &:focus {
+    border-radius: 16px;
     outline: none;
   }
 
