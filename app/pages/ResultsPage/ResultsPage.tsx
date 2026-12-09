@@ -23,6 +23,7 @@ import searchResultsStyles from "components/SearchAndBrowse/SearchResults/Search
 import { Loader } from "components/ui/Loader";
 import ResultsPagination from "components/SearchAndBrowse/Pagination/ResultsPagination";
 import { NoSearchResultsDisplay } from "components/ui/NoSearchResultsDisplay";
+import { NoSearchResults } from "components/SearchAndBrowse/SearchResults/NoSearchResults";
 import { SearchResultsHeader } from "components/ui/SearchResultsHeader";
 import {
   SearchConfigProvider,
@@ -495,11 +496,14 @@ const ResultsPageContent = ({
                 : "Initializing map and loading results..."}
             </p>
           </div>
-        ) : hasNoResults ? (
-          <NoSearchResultsDisplay
-            query={mode === "search" ? query : null}
-            onClearSearch={mode === "search" ? handleClearAll : undefined}
+        ) : hasNoResults && mode === "search" ? (
+          <NoSearchResults
+            query={searchQuery || query}
+            isCitywide={!isMapArea && !filterState.applied.locationCoords}
+            onShowAll={isMapArea ? handleShowAll : undefined}
           />
+        ) : hasNoResults ? (
+          <NoSearchResultsDisplay query={null} />
         ) : (
           <>
             <SearchResultsHeader
