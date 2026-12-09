@@ -1,11 +1,7 @@
 import React from "react";
 import classNames from "classnames";
 import stackedPins from "assets/img/markers/stacked-pins.svg";
-import {
-  MarkerCluster,
-  clusterNumbers,
-  joinWithAnd,
-} from "./ResultMarkerGroup";
+import { MarkerCluster, clusterNumbers } from "./ResultMarkerGroup";
 import styles from "./ClusterMarker.module.scss";
 
 interface ClusterMarkerProps {
@@ -25,11 +21,9 @@ export const ClusterMarker = ({
   onSelect,
   onHover,
 }: ClusterMarkerProps) => {
-  const numbers = clusterNumbers(cluster);
-  const isSmall = numbers.length <= 3;
-  const ariaLabel = isSmall
-    ? `Results ${joinWithAnd(numbers.map(String))}. Select to zoom in.`
-    : `Group of ${numbers.length} results. Select to zoom in.`;
+  // A list of numbers is reserved for results at the same address, so a
+  // group always shows its count.
+  const count = clusterNumbers(cluster).length;
   const hitIds = cluster.groups.flatMap((g) => g.items.map((i) => i.hit.id));
 
   return (
@@ -38,15 +32,13 @@ export const ClusterMarker = ({
       className={classNames(styles.cluster, {
         [styles.highlighted]: isHighlighted,
       })}
-      aria-label={ariaLabel}
+      aria-label={`Group of ${count} results. Select to zoom in.`}
       onClick={onSelect}
       onMouseEnter={() => onHover(hitIds)}
       onMouseLeave={() => onHover(null)}
     >
-      {!isSmall && <img className={styles.icon} src={stackedPins} alt="" />}
-      <span aria-hidden="true">
-        {isSmall ? numbers.join(", ") : numbers.length}
-      </span>
+      <img className={styles.icon} src={stackedPins} alt="" />
+      <span aria-hidden="true">{count}</span>
     </button>
   );
 };
