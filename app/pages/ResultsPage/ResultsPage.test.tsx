@@ -40,6 +40,7 @@ jest.mock("hooks/TypesenseHooks", () => ({
       { value: "Housing", count: 10 },
       { value: "Food", count: 8 },
     ],
+    subcategories: [],
     eligibilities: [],
   }),
   useTopLevelCategories: () => ({
@@ -144,7 +145,7 @@ function createSearchClientWithHits() {
 
 describe("ResultsPage (search mode)", () => {
   test("renders the Clear Search button", async () => {
-    const searchClient = createSearchClient();
+    const searchClient = createSearchClientWithHits();
 
     render(
       <MemoryRouter initialEntries={["/search"]}>

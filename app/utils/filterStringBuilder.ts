@@ -6,7 +6,7 @@
  * Typesense uses && for AND and || for OR.
  */
 
-function escapeFilterValue(value: string): string {
+export function escapeFilterValue(value: string): string {
   return value.replace(/`/g, "\\`");
 }
 

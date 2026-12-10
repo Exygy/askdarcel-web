@@ -1,0 +1,121 @@
+@import "~styles/utils/_helpers.scss";
+
+.marker {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 43px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    pointer-events: none;
+  }
+}
+
+.pinDefault {
+  top: -4px;
+  left: -5px;
+  width: 42px;
+  height: 53px;
+}
+
+.pinHighlighted {
+  top: -5px;
+  left: -6px;
+  width: 52px;
+  height: 65px;
+  visibility: hidden;
+}
+
+.ring {
+  top: -8px;
+  left: -8px;
+  width: 56px;
+  height: 69px;
+  visibility: hidden;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: $white;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.highlighted,
+.marker:focus-visible {
+  width: 40px;
+  height: 53px;
+
+  .pinDefault {
+    visibility: hidden;
+  }
+
+  .pinHighlighted {
+    visibility: visible;
+  }
+
+  .label {
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+  }
+}
+
+.marker:focus-visible .ring {
+  visibility: visible;
+}
+
+.wide {
+  width: 66px;
+  height: 40px;
+
+  .pinDefault {
+    width: 76px;
+    height: 50px;
+  }
+
+  .label {
+    width: 66px;
+  }
+
+  .ring {
+    width: 96px;
+    height: 66px;
+  }
+
+  &.highlighted,
+  &:focus-visible {
+    width: 80px;
+    height: 50px;
+
+    .pinHighlighted {
+      width: 92px;
+      height: 62px;
+    }
+
+    .label {
+      width: 80px;
+      height: 40px;
+    }
+  }
+}

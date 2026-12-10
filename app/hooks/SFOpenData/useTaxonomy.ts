@@ -216,3 +216,55 @@ export function useAllEligibilities(): SFOpenDataHookResult<SFTaxonomy[]> {
     isLoading,
   };
 }
+
+export interface TaxonomyTerm {
+  name: string;
+  /** Empty for a top-level category. */
+  parents: string[];
+}
+
+/**
+ * Every Our415 category and subcategory, with the categories each
+ * subcategory belongs to.
+ */
+export function useCategoryTerms(): SFOpenDataHookResult<TaxonomyTerm[]> {
+  const url = buildSoQLUrl(SF_OPEN_DATA_ENDPOINTS.taxonomy, {
+    where: buildEqualityFilter("link_type", "our415_categories"),
+    select: "DISTINCT taxonomy_term_id, taxonomy_term, parent_id",
+    limit: 1000,
+  });
+
+  const { data, error, isLoading } = useSWR<SFTaxonomy[]>(
+    "sf-category-terms",
+    async () => {
+      // The fetcher resolves error responses too, and the portal's are objects.
+      const rows = await fetcher<unknown>(url);
+      if (!Array.isArray(rows)) throw new Error("Category list unavailable");
+      return rows as SFTaxonomy[];
+    },
+    {
+      ...SF_OPEN_DATA_SWR_CONFIG,
+      refreshInterval: 1000 * 60 * 60, // 1 hour
+    }
+  );
+
+  const terms = useMemo(() => {
+    if (!data) return null;
+    const nameById = new Map(
+      data.map((row) => [row.taxonomy_term_id, row.taxonomy_term])
+    );
+    const parentsByName = new Map<string, Set<string>>();
+    data.forEach((row) => {
+      const parents = parentsByName.get(row.taxonomy_term) ?? new Set();
+      const parentName = row.parent_id ? nameById.get(row.parent_id) : null;
+      if (parentName) parents.add(parentName);
+      parentsByName.set(row.taxonomy_term, parents);
+    });
+    return Array.from(parentsByName, ([name, parents]) => ({
+      name,
+      parents: Array.from(parents).sort(),
+    }));
+  }, [data]);
+
+  return { data: terms, error, isLoading };
+}

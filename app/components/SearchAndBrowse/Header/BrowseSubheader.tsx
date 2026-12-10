@@ -9,9 +9,10 @@ import styles from "./BrowseSubheader.module.scss";
 
 interface Props {
   currentCategory: string;
+  children?: React.ReactNode;
 }
 
-export const BrowseSubheader = ({ currentCategory }: Props) => {
+export const BrowseSubheader = ({ currentCategory, children }: Props) => {
   const title = currentCategory;
   const { categories } = useTopLevelCategories();
 
@@ -37,6 +38,7 @@ export const BrowseSubheader = ({ currentCategory }: Props) => {
           />
         </div>
       </div>
+      {children}
     </div>
   );
 };

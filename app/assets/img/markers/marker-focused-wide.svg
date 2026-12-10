@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="96" height="66" viewBox="0 0 96 66" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Focus ring">
+<use xlink:href="#stroke0_0_4" fill="#1A56DB"/>
+<mask id="stroke1_0_4" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="66" fill="black">
+<rect fill="white" width="96" height="66"/>
+<use xlink:href="#stroke0_0_4"/>
+</mask>
+<path d="M28 8H68C73.3043 8 78.3914 10.1071 82.1421 13.8579C85.8929 17.6086 88 22.6957 88 28C88 33.3043 85.8929 38.3914 82.1421 42.1421C78.3914 45.8929 73.3043 48 68 48H55L48 58L41 48H28C22.6957 48 17.6086 45.8929 13.8579 42.1421C10.1071 38.3914 8 33.3043 8 28C8 22.6957 10.1071 17.6086 13.8579 13.8579C17.6086 10.1071 22.6957 8 28 8Z" stroke-width="16" stroke-linejoin="round" stroke="#1A56DB" mask="url(#stroke1_0_4)"/>
+</g>
+<defs>
+<path id="stroke0_0_4" d="M28 8H68C73.3043 8 78.3914 10.1071 82.1421 13.8579C85.8929 17.6086 88 22.6957 88 28C88 33.3043 85.8929 38.3914 82.1421 42.1421C78.3914 45.8929 73.3043 48 68 48H55L48 58L41 48H28C22.6957 48 17.6086 45.8929 13.8579 42.1421C10.1071 38.3914 8 33.3043 8 28C8 22.6957 10.1071 17.6086 13.8579 13.8579C17.6086 10.1071 22.6957 8 28 8Z"/>
+</defs>
+</svg>

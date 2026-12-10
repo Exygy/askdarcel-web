@@ -1,26 +1,47 @@
-import React, { useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import GoogleMap from "google-map-react";
-import { Tooltip } from "react-tippy";
-import "react-tippy/dist/tippy.css";
-import SearchEntry from "components/SearchAndBrowse/SearchMap/SearchEntry";
 import {
   useAppContext,
   useAppContextUpdater,
   SF_MAP_BOUNDS,
+  SF_BOUNDING_BOX,
   COORDS_MID_SAN_FRANCISCO,
 } from "utils";
-import { groupHitsByLocation, computeGridOffset } from "utils/map";
 import { Button } from "components/ui/inline/Button/Button";
 import {
   createMapOptions,
   UserLocationMarker,
-  CustomMarker,
   SearchLocationMarker,
 } from "components/ui/MapElements";
 import "./SearchMap.scss";
-import type { SearchHit, Location } from "../../../search/types";
+import type { SearchHit } from "../../../search/types";
 import config from "../../../config";
 import { SearchMapActions } from "components/SearchAndBrowse/SearchResults/SearchResults";
+import {
+  MarkerCluster,
+  ResultMarkerGroup,
+  buildMarkerGroups,
+  clusterMarkerGroups,
+} from "./ResultMarkerGroup";
+import { ClusterMarker } from "./ClusterMarker";
+
+const MAX_ZOOM = 21;
+
+const pixelProjector =
+  (projection: google.maps.Projection, zoom: number) =>
+  (lat: number, lng: number) => {
+    const point = projection.fromLatLngToPoint(
+      new google.maps.LatLng(lat, lng)
+    );
+    const scale = 2 ** zoom;
+    return { x: (point?.x ?? 0) * scale, y: (point?.y ?? 0) * scale };
+  };
 
 interface SearchMapProps {
   hits: SearchHit[];
@@ -28,11 +49,15 @@ interface SearchMapProps {
   handleSearchMapAction: (searchMapAction: SearchMapActions) => void;
   customCenter?: { lat: number; lng: number } | null;
   customZoom?: number | null;
-  highlightedHitId?: string | null;
   /** Increment to trigger a fitBounds reset to the initial map view. */
   resetViewCount?: number;
   showSearchAreaButton?: boolean;
   children?: React.ReactNode;
+  highlightedHitIds?: string[];
+  onMarkerHover?: (hitIds: string[] | null) => void;
+  onShowInList?: (hitId: string) => void;
+  /** A new requestId focuses the hit's marker and opens its details. */
+  showOnMapRequest?: { hitId: string; requestId: number } | null;
 }
 
 export const SearchMap = ({
@@ -41,15 +66,81 @@ export const SearchMap = ({
   handleSearchMapAction,
   customCenter,
   customZoom,
-  highlightedHitId,
   resetViewCount,
   showSearchAreaButton = true,
   children,
+  highlightedHitIds = [],
+  onMarkerHover,
+  onShowInList,
+  showOnMapRequest,
 }: SearchMapProps) => {
   const [googleMapObject, setMapObject] = useState<google.maps.Map | null>(
     null
   );
-  const [clickedHitId, setClickedHitId] = useState<string | null>(null);
+  const [openGroupKey, setOpenGroupKey] = useState<string | null>(null);
+  const markerRefs = useRef(new Map<string, HTMLButtonElement>());
+  const markerGroups = useMemo(() => buildMarkerGroups(hits), [hits]);
+  const closeDetails = useCallback(() => setOpenGroupKey(null), []);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const pendingFocusKey = useRef<string | null>(null);
+
+  const clustersAtZoom = useCallback(
+    (z: number): MarkerCluster[] => {
+      const projection = googleMapObject?.getProjection();
+      if (!projection) {
+        return markerGroups.map((group) => ({
+          key: group.key,
+          lat: group.lat,
+          lng: group.lng,
+          groups: [group],
+        }));
+      }
+      return clusterMarkerGroups(markerGroups, pixelProjector(projection, z));
+    },
+    [googleMapObject, markerGroups]
+  );
+  const clusters = useMemo(
+    () => clustersAtZoom(zoom ?? 0),
+    [clustersAtZoom, zoom]
+  );
+
+  const zoomToCluster = (cluster: MarkerCluster) => {
+    if (!googleMapObject) return;
+    const bounds = new google.maps.LatLngBounds();
+    cluster.groups.forEach((g) => bounds.extend({ lat: g.lat, lng: g.lng }));
+    googleMapObject.fitBounds(bounds, 80);
+  };
+
+  useEffect(() => {
+    setOpenGroupKey(null);
+    pendingFocusKey.current = null;
+  }, [hits]);
+
+  useEffect(() => {
+    if (!showOnMapRequest) return;
+    const group = markerGroups.find((g) =>
+      g.items.some((item) => item.hit.id === showOnMapRequest.hitId)
+    );
+    if (!group) return;
+    let targetZoom = zoom ?? 0;
+    while (
+      targetZoom < MAX_ZOOM &&
+      clustersAtZoom(targetZoom).some(
+        (c) => c.groups.length > 1 && c.groups.includes(group)
+      )
+    ) {
+      targetZoom += 1;
+    }
+    if (zoom !== null && targetZoom > zoom)
+      googleMapObject?.setZoom(targetZoom);
+    googleMapObject?.panTo({ lat: group.lat, lng: group.lng });
+    setOpenGroupKey(group.key);
+    const marker = markerRefs.current.get(group.key);
+    if (marker) requestAnimationFrame(() => marker.focus());
+    else pendingFocusKey.current = group.key;
+    // Only a new request should move focus, not a change of results.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showOnMapRequest?.requestId]);
   const { userLocation } = useAppContext();
   const { setBoundingBox } = useAppContextUpdater();
 
@@ -96,12 +187,7 @@ export const SearchMap = ({
 
     const idleListener = googleMapObject.addListener("idle", () => {
       google.maps.event.removeListener(idleListener);
-      const bounds = googleMapObject.getBounds();
-      if (bounds) {
-        const ne = bounds.getNorthEast();
-        const sw = bounds.getSouthWest();
-        setBoundingBox(`${ne.lat()},${sw.lng()},${sw.lat()},${ne.lng()}`);
-      }
+      setBoundingBox(SF_BOUNDING_BOX);
     });
   }, [googleMapObject, resetViewCount, setBoundingBox]);
 
@@ -135,52 +221,53 @@ export const SearchMap = ({
     }
   }
 
-  const groupedHits = groupHitsByLocation(hits);
+  const isGroupHighlighted = (group: MarkerCluster["groups"][number]) =>
+    group.items.some((item) => highlightedHitIds.includes(item.hit.id));
 
-  const markers = Object.keys(groupedHits).flatMap((key) => {
-    const group = groupedHits[key];
-    const total = group.length;
-
-    if (total === 1) {
-      const { hit, location } = group[0];
+  const resultMarkers = clusters.map((cluster) => {
+    if (cluster.groups.length > 1) {
       return (
-        <GoogleSearchHitMarkerWorkaround
-          key={`${location.id}-single`}
-          lat={Number(location.lat)}
-          lng={Number(location.long)}
-          hit={hit}
-          location={location}
-          isHighlighted={highlightedHitId === hit.id || clickedHitId === hit.id}
-          onTooltipShow={() => setClickedHitId(hit.id)}
-          onTooltipHide={() => setClickedHitId(null)}
+        <ClusterMarker
+          key={cluster.key}
+          lat={cluster.lat}
+          lng={cluster.lng}
+          cluster={cluster}
+          isHighlighted={cluster.groups.some(isGroupHighlighted)}
+          onSelect={() => {
+            // The marker disappears as the map zooms, without a mouse leave.
+            onMarkerHover?.(null);
+            zoomToCluster(cluster);
+          }}
+          onHover={(hitIds) => onMarkerHover?.(hitIds)}
         />
       );
-    } else {
-      const epicenterLat = Number(group[0].location.lat);
-      const epicenterLng = Number(group[0].location.long);
-
-      const groupMarkers = group.map((item, index) => {
-        const { offsetLat, offsetLng } = computeGridOffset(index, total, {
-          lat: epicenterLat,
-          lng: epicenterLng,
-        });
-        return (
-          <GoogleSearchHitMarkerWorkaround
-            key={`${item.location.id}-${index}`}
-            lat={offsetLat}
-            lng={offsetLng}
-            hit={item.hit}
-            location={item.location}
-            isHighlighted={
-              highlightedHitId === item.hit.id || clickedHitId === item.hit.id
-            }
-            onTooltipShow={() => setClickedHitId(item.hit.id)}
-            onTooltipHide={() => setClickedHitId(null)}
-          />
-        );
-      });
-      return groupMarkers.reverse();
     }
+    const [group] = cluster.groups;
+    return (
+      <ResultMarkerGroup
+        key={group.key}
+        ref={(el) => {
+          if (!el) {
+            markerRefs.current.delete(group.key);
+            return;
+          }
+          markerRefs.current.set(group.key, el);
+          if (pendingFocusKey.current === group.key) {
+            pendingFocusKey.current = null;
+            requestAnimationFrame(() => el.focus());
+          }
+        }}
+        lat={group.lat}
+        lng={group.lng}
+        group={group}
+        isHighlighted={isGroupHighlighted(group)}
+        isOpen={openGroupKey === group.key}
+        onOpen={() => setOpenGroupKey(group.key)}
+        onClose={closeDetails}
+        onHover={(hitIds) => onMarkerHover?.(hitIds)}
+        onShowInList={onShowInList}
+      />
+    );
   });
 
   return (
@@ -227,23 +314,16 @@ export const SearchMap = ({
             );
             map.fitBounds(sfBounds);
 
-            // After fitBounds settles, capture the actual rendered bounds as
-            // the initial bounding box for search queries.
+            // Every screen size starts with the same results: those in the
+            // fixed San Francisco area.
             const idleListener = map.addListener("idle", () => {
               google.maps.event.removeListener(idleListener);
-
-              const bounds = map.getBounds();
-              if (bounds) {
-                const ne = bounds.getNorthEast();
-                const sw = bounds.getSouthWest();
-                const boundingBoxString = `${ne.lat()},${sw.lng()},${sw.lat()},${ne.lng()}`;
-                setBoundingBox(boundingBoxString);
-
-                handleSearchMapAction(SearchMapActions.MapInitialized);
-              }
+              setBoundingBox(SF_BOUNDING_BOX);
+              handleSearchMapAction(SearchMapActions.MapInitialized);
             });
           }}
           options={createMapOptions}
+          onChange={({ zoom: newZoom }) => setZoom(newZoom)}
         >
           {userLocation.inSanFrancisco && (
             <UserLocationMarker
@@ -259,81 +339,10 @@ export const SearchMap = ({
               key="search-location"
             />
           )}
-          {markers}
+          {resultMarkers}
           {children}
         </GoogleMap>
       </div>
     </div>
   );
 };
-
-// The GoogleMap component expects children to be passed lat/long,
-// even though we don't use them here.
-//
-/* eslint-disable react/no-unused-prop-types */
-const GoogleSearchHitMarkerWorkaround = ({
-  hit,
-  lat,
-  lng,
-  location,
-  isHighlighted,
-  onTooltipShow,
-  onTooltipHide,
-}: {
-  lat: number;
-  lng: number;
-  hit: SearchHit;
-  location: Location;
-  isHighlighted?: boolean;
-  onTooltipShow?: () => void;
-  onTooltipHide?: () => void;
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleOpen = () => {
-    setIsOpen(true);
-    onTooltipShow?.();
-  };
-
-  const handleClose = () => {
-    setIsOpen(false);
-    onTooltipHide?.();
-  };
-
-  return (
-    // TODO: Figure out why TS complaining after pckg update
-    /* eslint-disable @typescript-eslint/ban-ts-comment */
-    // @ts-ignore
-    <Tooltip
-      arrow
-      html={
-        <SearchEntry
-          hit={hit}
-          lat={lat}
-          lng={lng}
-          location={location}
-          onClose={handleClose}
-        />
-      }
-      interactive
-      open={isOpen}
-      onRequestClose={handleClose}
-      position="bottom"
-      theme="light"
-      trigger="click"
-      useContext
-      onShow={handleOpen}
-      onHide={handleClose}
-      style={{ display: "inline-block", transform: "translate(-50%, -100%)" }}
-      popperOptions={{
-        modifiers: {
-          flip: { enabled: false },
-          preventOverflow: { boundariesElement: "viewport" },
-        },
-      }}
-    >
-      <CustomMarker isHighlighted={isHighlighted} />
-    </Tooltip>
-  );
-};
-/* eslint-enable react/no-unused-prop-types */

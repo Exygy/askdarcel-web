@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import websiteConfig from "utils/websiteConfig";
 import { RelativeOpeningTime } from "components/DetailPage/RelativeOpeningTime";
-import { MapPinIcon, ClockIcon, XMarkIcon } from "@heroicons/react/16/solid";
+import { MapPinIcon, ClockIcon } from "@heroicons/react/16/solid";
 import type { SearchHit, Location, Address } from "../../../search/types";
 import "./SearchEntry.scss";
 
@@ -15,10 +15,18 @@ interface Props {
   lat: number;
   lng: number;
   location: Location;
-  onClose?: () => void;
+  number?: number;
+  onShowInList?: () => void;
 }
 
-const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
+const SearchEntry = ({
+  hit,
+  lat,
+  lng,
+  location,
+  number,
+  onShowInList,
+}: Props) => {
   const navigate = useNavigate();
   const { recurringSchedule, type } = hit;
 
@@ -37,9 +45,7 @@ const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
   const handleNavigate = (path: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    onClose?.();
-    // Use setTimeout to ensure tooltip closes before navigation
-    setTimeout(() => navigate(path), 0);
+    navigate(path);
   };
 
   // Build the path to the detail page
@@ -47,25 +53,13 @@ const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
     hit.path ||
     (type === "service"
       ? `/services/${hit.service_id}`
-      : `/organizations/${hit.id}`);
+      : `/organizations/${hit.organization_id}`);
 
   return (
     <div className="search-entry">
-      <button
-        className="search-entry-close"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose?.();
-        }}
-        aria-label="Close"
-        type="button"
-      >
-        <XMarkIcon width={16} height={16} />
-      </button>
-
       <h4 className="search-entry-name">
         <a href={detailPath} onClick={handleNavigate(detailPath)}>
+          {number !== undefined && `${number}. `}
           {hit.name}
         </a>
       </h4>
@@ -121,6 +115,16 @@ const SearchEntry = ({ hit, lat, lng, location, onClose }: Props) => {
             ))}
           </ul>
         </div>
+      )}
+
+      {onShowInList && (
+        <button
+          type="button"
+          className="search-entry-show-in-list"
+          onClick={onShowInList}
+        >
+          Show in list
+        </button>
       )}
     </div>
   );

@@ -25,6 +25,9 @@ export const SF_MAP_BOUNDS = {
   sw: { lat: 37.7, lng: -122.52 },
 } as const;
 
+/** SF_MAP_BOUNDS in the "north,west,south,east" format of a search bounding box. */
+export const SF_BOUNDING_BOX = `${SF_MAP_BOUNDS.ne.lat},${SF_MAP_BOUNDS.sw.lng},${SF_MAP_BOUNDS.sw.lat},${SF_MAP_BOUNDS.ne.lng}`;
+
 export const areCoordsInSanFrancisco = (coords: GeoCoordinates): boolean => {
   // These are conservative bounds, extending into the ocean, the Bay, and Daly City.
   const bb = {

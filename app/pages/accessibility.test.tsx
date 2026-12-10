@@ -120,6 +120,9 @@ jest.mock("hooks/SFOpenData", () => ({
     isLoadingRelated: false,
   }),
   useOrganizationServices: () => ({ data: [] }),
+  useCategoryTerms: () => ({ data: [], isLoading: false }),
+  useTopLevelCategories: () => ({ data: [], isLoading: false }),
+  useSubcategories: () => ({ data: null, isLoading: false }),
   transformOrganization: jest.fn(),
   transformService: jest.fn(),
   transformSchedules: jest.fn(() => ({ intervals: [] })),
@@ -128,7 +131,11 @@ jest.mock("hooks/SFOpenData", () => ({
 // ─── Mock: Typesense hooks ───────────────────────────────────────────────────
 
 jest.mock("hooks/TypesenseHooks", () => ({
-  useTypesenseFacets: () => ({ categories: [], eligibilities: [] }),
+  useTypesenseFacets: () => ({
+    categories: [],
+    subcategories: [],
+    eligibilities: [],
+  }),
   useTopLevelCategories: () => ({ categories: [] }),
 }));
 
