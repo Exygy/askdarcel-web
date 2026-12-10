@@ -33,8 +33,13 @@ describe("NoSearchResults", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Family Support",
       "Sports & Recreation",
+      "Submit a resource",
     ]);
     expect(links[0]).toHaveAttribute("href", "/family-support/results");
+    expect(links[2]).toHaveAttribute(
+      "href",
+      "mailto:Our415@dcyf.org?subject=Submit%20a%20resource"
+    );
   });
 
   it("offers all of San Francisco after Search this area", () => {

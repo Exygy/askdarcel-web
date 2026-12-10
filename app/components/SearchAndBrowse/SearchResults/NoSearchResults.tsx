@@ -56,6 +56,12 @@ export const NoSearchResults = ({
           </ul>
         </>
       )}
+      <p className={styles.submit}>
+        Know of a program that should be listed?{" "}
+        <a href="mailto:Our415@dcyf.org?subject=Submit%20a%20resource">
+          Submit a resource
+        </a>
+      </p>
     </div>
   );
 };

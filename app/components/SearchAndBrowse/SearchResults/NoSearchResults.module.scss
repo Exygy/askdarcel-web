@@ -40,6 +40,23 @@
   }
 }
 
+.submit {
+  padding-top: 12px;
+  color: $gray-700;
+  font-size: 14px;
+  line-height: 1.35;
+
+  a {
+    color: $text-link;
+    font-weight: 600;
+
+    &:hover {
+      color: $text-link-hover;
+      text-decoration: underline;
+    }
+  }
+}
+
 .categories {
   display: flex;
   flex-wrap: wrap;
