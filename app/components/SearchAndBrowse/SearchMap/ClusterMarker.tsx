@@ -32,7 +32,11 @@ export const ClusterMarker = ({
       className={classNames(styles.cluster, {
         [styles.highlighted]: isHighlighted,
       })}
-      aria-label={`Group of ${count} results. Select to zoom in.`}
+      aria-label={
+        count === 1
+          ? `1 result at ${cluster.groups.length} locations. Select to zoom in.`
+          : `Group of ${count} results. Select to zoom in.`
+      }
       onClick={onSelect}
       onMouseEnter={() => onHover(hitIds)}
       onMouseLeave={() => onHover(null)}
