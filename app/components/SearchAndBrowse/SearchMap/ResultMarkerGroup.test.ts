@@ -32,6 +32,18 @@ const leland = location("b", "37.71", "-122.40", "73 Leland Ave");
 const seventh = location("c", "37.78", "-122.41", "154 7th St");
 
 describe("buildMarkerGroups", () => {
+  it("gives one pin to results within a few meters of each other", () => {
+    // About 1.3 m apart, as two locations in the index are.
+    const near = location("d", "37.784979", "-122.414157", "1 Main St");
+    const nearby = location("e", "37.784988", "-122.414148", "1 Main St");
+    const [group, ...others] = buildMarkerGroups([
+      hit("1", "Food Pantry", [near]),
+      hit("2", "Tutoring", [nearby]),
+    ]);
+    expect(others).toEqual([]);
+    expect(group.items.map((item) => item.number)).toEqual([1, 2]);
+  });
+
   const hits = [
     hit("1", "Academic Club", [grattan]),
     hit("2", "Enrichment", [seventh, leland]),

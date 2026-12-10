@@ -9,11 +9,14 @@ const joinWithAnd = (parts: string[]) =>
 
 export const CategoryMatchNotice = ({
   match,
+  parents,
   query,
   textSearchTotal,
   onSearchAll,
 }: {
   match: CategoryMatch;
+  /** The categories a matched subcategory belongs to, once known. */
+  parents: string[];
   query: string;
   textSearchTotal: number | null;
   onSearchAll: () => void;
@@ -21,8 +24,8 @@ export const CategoryMatchNotice = ({
   const { term, rest } = match;
   let after = ".";
   if (rest) after = ` that mention “${rest}”.`;
-  else if (term.parents.length > 0) {
-    after = `, part of ${joinWithAnd(term.parents)}.`;
+  else if (parents.length > 0) {
+    after = `, part of ${joinWithAnd(parents)}.`;
   }
 
   return (

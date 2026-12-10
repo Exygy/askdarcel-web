@@ -1,7 +1,6 @@
 import useSWR from "swr";
 import { useMemo } from "react";
 import fetcher from "../../utils/fetcher";
-import type { CategoryTerm } from "../../search/categoryMatch";
 import { SF_OPEN_DATA_ENDPOINTS, SF_OPEN_DATA_SWR_CONFIG } from "./constants";
 import {
   SFTaxonomy,
@@ -218,11 +217,17 @@ export function useAllEligibilities(): SFOpenDataHookResult<SFTaxonomy[]> {
   };
 }
 
+export interface TaxonomyTerm {
+  name: string;
+  /** Empty for a top-level category. */
+  parents: string[];
+}
+
 /**
  * Every Our415 category and subcategory, with the categories each
  * subcategory belongs to.
  */
-export function useCategoryTerms(): SFOpenDataHookResult<CategoryTerm[]> {
+export function useCategoryTerms(): SFOpenDataHookResult<TaxonomyTerm[]> {
   const url = buildSoQLUrl(SF_OPEN_DATA_ENDPOINTS.taxonomy, {
     where: buildEqualityFilter("link_type", "our415_categories"),
     select: "DISTINCT taxonomy_term_id, taxonomy_term, parent_id",

@@ -169,8 +169,12 @@ export class TypesenseProvider implements ISearchProvider {
           }
         );
 
-        this.lastRequestKey = requestKey;
-        this.lastResponsePromise = responsePromise;
+        // Count-only requests would replace the entry InstantSearch reuses.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (!requests.every((r: any) => r.params?.hitsPerPage === 0)) {
+          this.lastRequestKey = requestKey;
+          this.lastResponsePromise = responsePromise;
+        }
         return responsePromise;
       },
     };

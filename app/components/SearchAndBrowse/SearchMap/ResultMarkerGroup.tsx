@@ -20,10 +20,42 @@ export interface MarkerGroup {
   items: { hit: SearchHit; number: number }[];
 }
 
+// Locations this close can't be told apart at the map's highest zoom, so
+// their results share a pin.
+const SAME_PLACE_METERS = 4;
+
+const metersBetween = (
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number }
+) =>
+  Math.hypot(
+    (a.lat - b.lat) * 111320,
+    (a.lng - b.lng) * 111320 * Math.cos((a.lat * Math.PI) / 180)
+  );
+
+type LocationEntries = ReturnType<typeof groupHitsByLocation>[string];
+
 export const buildMarkerGroups = (hits: SearchHit[]): MarkerGroup[] => {
   const numberByHitId = new Map(hits.map((hit, i) => [hit.id, i + 1]));
-  return Object.entries(groupHitsByLocation(hits))
-    .map(([key, entries]) => {
+  const places: {
+    key: string;
+    lat: number;
+    lng: number;
+    entries: LocationEntries;
+  }[] = [];
+  Object.entries(groupHitsByLocation(hits)).forEach(([key, entries]) => {
+    const point = {
+      lat: Number(entries[0].location.lat),
+      lng: Number(entries[0].location.long),
+    };
+    const place = places.find(
+      (p) => metersBetween(p, point) < SAME_PLACE_METERS
+    );
+    if (place) place.entries.push(...entries);
+    else places.push({ key, ...point, entries: [...entries] });
+  });
+  return places
+    .map(({ key, lat, lng, entries }) => {
       const seen = new Set<string>();
       const items = entries
         .filter(({ hit }) => !seen.has(hit.id) && seen.add(hit.id))
@@ -31,8 +63,8 @@ export const buildMarkerGroups = (hits: SearchHit[]): MarkerGroup[] => {
         .sort((a, b) => a.number - b.number);
       return {
         key,
-        lat: Number(entries[0].location.lat),
-        lng: Number(entries[0].location.long),
+        lat,
+        lng,
         location: entries[0].location as Location,
         items,
       };

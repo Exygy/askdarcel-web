@@ -87,6 +87,8 @@ export const SubcategoryFilter = ({
     .join(",")}|${allCount}`;
   const [measured, setMeasured] = useState<{ key: string; count: number }>();
 
+  const hasList = !!subcategoryNames && buttons.length > 0;
+
   useEffect(() => {
     const list = listRef.current;
     if (!list || typeof ResizeObserver === "undefined") return undefined;
@@ -95,7 +97,7 @@ export const SubcategoryFilter = ({
     );
     observer.observe(list);
     return () => observer.disconnect();
-  }, []);
+  }, [hasList]);
 
   useLayoutEffect(() => {
     if (!isCollapsible || measured?.key === layoutKey || !listRef.current) {
@@ -112,7 +114,7 @@ export const SubcategoryFilter = ({
     });
   }, [isCollapsible, measured?.key, layoutKey]);
 
-  if (!subcategoryNames || buttons.length === 0) return null;
+  if (!hasList) return null;
 
   // The "All" button is counted with the others.
   const visibleCount =
@@ -122,7 +124,10 @@ export const SubcategoryFilter = ({
   const hiddenCount = ordered.length + 1 - visibleCount;
   const shown = ordered.slice(0, Math.max(visibleCount - 1, 0));
 
-  const select = (value: string | null) => {
+  const select = (value: string | null, button: HTMLButtonElement) => {
+    // Safari doesn't focus a clicked button. Focus here keeps the results
+    // page from moving focus to the first result.
+    button.focus({ preventScroll: true });
     if (value === null) clearSubcategories();
     else refine(value);
     setIsExpanded(false);
@@ -143,7 +148,7 @@ export const SubcategoryFilter = ({
             [styles.selected]: !hasSelection,
           })}
           aria-pressed={!hasSelection}
-          onClick={() => select(null)}
+          onClick={(e) => select(null, e.currentTarget)}
         >
           <span className={styles.label}>All</span>
           {allCount !== null && (
@@ -158,7 +163,7 @@ export const SubcategoryFilter = ({
               [styles.selected]: b.isRefined,
             })}
             aria-pressed={b.isRefined}
-            onClick={() => select(b.value)}
+            onClick={(e) => select(b.value, e.currentTarget)}
           >
             <span className={styles.label}>{b.value}</span>
             <span className={styles.count}>{b.count}</span>

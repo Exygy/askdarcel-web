@@ -40,6 +40,7 @@ jest.mock("hooks/TypesenseHooks", () => ({
       { value: "Housing", count: 10 },
       { value: "Food", count: 8 },
     ],
+    subcategories: [],
     eligibilities: [],
   }),
   useTopLevelCategories: () => ({

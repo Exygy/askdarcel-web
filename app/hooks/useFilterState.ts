@@ -84,6 +84,17 @@ export function useFilterState() {
     setApplied(cloneState(DEFAULT_STATE));
   }, []);
 
+  const clearLocation = useCallback(() => {
+    const withoutLocation = (prev: FilterState) => ({
+      ...prev,
+      locationSearchText: "",
+      locationCoords: null,
+      distanceRadius: DEFAULT_RADIUS,
+    });
+    setPending(withoutLocation);
+    setApplied(withoutLocation);
+  }, []);
+
   const pendingChangeCount = useMemo(() => countChanges(pending), [pending]);
 
   return {
@@ -95,6 +106,7 @@ export function useFilterState() {
     togglePendingEligibility,
     applyFilters,
     clearFilters,
+    clearLocation,
     pendingChangeCount,
   };
 }

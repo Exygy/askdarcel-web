@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useMemo,
 } from "react";
@@ -127,7 +128,12 @@ const ResultsPageContent = ({
     query,
   } = useSearchResults();
   const { clearAll: clearRefinements } = useClearRefinements();
-  const { setIndexUiState, results: instantSearchResults } = useInstantSearch();
+  const {
+    setIndexUiState,
+    indexUiState,
+    results: instantSearchResults,
+  } = useInstantSearch();
+  const { data: taxonomy } = useCategoryTerms();
   // InstantSearch keeps the results of the previous page's search until this
   // page's first search returns. Showing them flashes the wrong map pins.
   const [previousPageResults] = useState(instantSearchResults);
@@ -163,8 +169,10 @@ const ResultsPageContent = ({
     }
   }, [isMapInitialized, boundingBox]);
 
-  // Search mode: set query from URL search params on navigation.
-  useEffect(() => {
+  // Search mode: set query from URL search params on navigation. Layout
+  // effects, so the first search includes them; InstantSearch sends it before
+  // ordinary effects run.
+  useLayoutEffect(() => {
     if (mode !== "search") return;
 
     const searchQuery = searchParams.get("q");
@@ -197,10 +205,13 @@ const ResultsPageContent = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (mode !== "search") return;
     const searchQuery = searchParams.get("q");
     if (!searchQuery) return;
+    if (textSearchQuery !== null && textSearchQuery !== searchQuery) {
+      setTextSearchQuery(null);
+    }
 
     const match =
       textSearchQuery === searchQuery
@@ -220,6 +231,8 @@ const ResultsPageContent = ({
     } else if (categoryMatch) {
       setIndexUiState((prev) => ({ ...prev, query: searchQuery }));
       setGeoSearchEnabled(false);
+      setIsMapArea(false);
+      setResetViewCount((c) => c + 1);
       setBoundingBox(initialBoundingBox.current);
       lastAppliedGeo.current = "";
       updateConfig({
@@ -388,8 +401,20 @@ const ResultsPageContent = ({
   );
 
   const handleShowAll = () => {
+    if (filterState.applied.locationCoords) filterState.clearLocation();
     if (mode === "browse") {
       handleLocationClear();
+      return;
+    }
+    if (categoryMatch) {
+      // A category search covers the San Francisco area, as browse does.
+      setIsMapArea(false);
+      setCustomMapCenter(null);
+      setCustomMapZoom(null);
+      setResetViewCount((c) => c + 1);
+      setBoundingBox(SF_BOUNDING_BOX);
+      lastAppliedGeo.current = `bb:${SF_BOUNDING_BOX}`;
+      updateConfig(buildBoundingBoxConfig(SF_BOUNDING_BOX));
       return;
     }
     // Search mode starts without a location filter, so return to that.
@@ -407,15 +432,22 @@ const ResultsPageContent = ({
     lastAppliedGeo.current = "";
   };
 
+  const selectedSubcategories =
+    indexUiState.refinementList?.subcategories ?? [];
   const citywideTotal = useResultCount(
     isMapArea
       ? {
           query,
           filters: currentConfig.filters,
           insideBoundingBox:
-            mode === "browse"
+            mode === "browse" || categoryMatch
               ? [SF_BOUNDING_BOX.split(",").map(Number)]
               : undefined,
+          ...(selectedSubcategories.length > 0 && {
+            facetFilters: [
+              selectedSubcategories.map((name) => `subcategories:${name}`),
+            ],
+          }),
         }
       : null
   );
@@ -492,6 +524,10 @@ const ResultsPageContent = ({
         {mode === "search" && categoryMatch && !isInitialLoad && (
           <CategoryMatchNotice
             match={categoryMatch}
+            parents={
+              taxonomy?.find((term) => term.name === categoryMatch.term.name)
+                ?.parents ?? []
+            }
             query={searchQuery}
             textSearchTotal={textSearchTotal}
             onSearchAll={() => setTextSearchQuery(searchQuery)}
@@ -510,7 +546,11 @@ const ResultsPageContent = ({
           <NoSearchResults
             query={searchQuery || query}
             isCitywide={!isMapArea && !filterState.applied.locationCoords}
-            onShowAll={isMapArea ? handleShowAll : undefined}
+            onShowAll={
+              isMapArea || filterState.applied.locationCoords
+                ? handleShowAll
+                : undefined
+            }
           />
         ) : hasNoResults ? (
           <NoSearchResultsDisplay query={null} />
@@ -636,7 +676,28 @@ export const ResultsPage = () => {
 
   // All hooks must be called unconditionally before any early returns.
   const facets = useTypesenseFacets();
-  const { data: categoryTerms, error: categoryTermsError } = useCategoryTerms();
+  const { status } = useInstantSearch();
+  const earlierSearchDone = status !== "loading" && status !== "stalled";
+  // The search page mounts after any search already running has returned, so
+  // it can tell those results from its own.
+  const [canMountSearch, setCanMountSearch] = useState(false);
+  useEffect(() => {
+    if (facets && earlierSearchDone) setCanMountSearch(true);
+  }, [facets, earlierSearchDone]);
+  const categoryTerms = useMemo<CategoryTerm[] | null>(
+    () =>
+      facets && [
+        ...facets.categories.map((c) => ({
+          name: c.value,
+          field: "categories" as const,
+        })),
+        ...facets.subcategories.map((s) => ({
+          name: s.value,
+          field: "subcategories" as const,
+        })),
+      ],
+    [facets]
+  );
 
   const category = useMemo(() => {
     if (mode !== "browse" || !facets) return null;
@@ -693,15 +754,14 @@ export const ResultsPage = () => {
     );
   }
 
-  // Wait for the category list so the first search is the right one. Without
-  // it, searches run as plain text searches.
-  if (!categoryTerms && !categoryTermsError) {
+  // Wait for the category names so the first search is the right one.
+  if (!categoryTerms || !canMountSearch) {
     return <Loader />;
   }
 
   return (
     <SearchConfigProvider initialConfig={searchInitialConfig}>
-      <ResultsPageContent mode="search" categoryTerms={categoryTerms ?? []} />
+      <ResultsPageContent mode="search" categoryTerms={categoryTerms} />
     </SearchConfigProvider>
   );
 };

@@ -1,16 +1,16 @@
 import { CategoryTerm, matchCategoryQuery } from "../categoryMatch";
 
 const terms: CategoryTerm[] = [
-  { name: "After School & Summer Programs", parents: [] },
-  { name: "After School Program", parents: ["After School & Summer Programs"] },
-  { name: "Summer Program", parents: ["After School & Summer Programs"] },
-  { name: "Arts & Culture", parents: [] },
-  { name: "Childcare", parents: [] },
-  { name: "Childcare Centers", parents: ["Childcare"] },
-  { name: "Family Support", parents: [] },
-  { name: "Health & Wellness", parents: [] },
-  { name: "Mental Health", parents: ["Health & Wellness"] },
-  { name: "Sports & Recreation", parents: [] },
+  { name: "After School & Summer Programs", field: "categories" },
+  { name: "After School Program", field: "subcategories" },
+  { name: "Summer Program", field: "subcategories" },
+  { name: "Arts & Culture", field: "categories" },
+  { name: "Childcare", field: "categories" },
+  { name: "Childcare Centers", field: "subcategories" },
+  { name: "Family Support", field: "categories" },
+  { name: "Health & Wellness", field: "categories" },
+  { name: "Mental Health", field: "subcategories" },
+  { name: "Sports & Recreation", field: "categories" },
 ];
 
 const match = (query: string) => matchCategoryQuery(query, terms);
@@ -42,6 +42,15 @@ describe("matchCategoryQuery", () => {
     const result = match("mental health spanish");
     expect(result?.term.name).toBe("Mental Health");
     expect(result?.rest).toBe("spanish");
+  });
+
+  it.each([
+    ["Mental Health español", "español"],
+    ["Childcare 中文", "中文"],
+    ["Mental Health Services for Teens", "for Teens"],
+    ["Family Support services for youth programs", "for youth programs"],
+  ])("keeps the visitor's own words after %s", (query, rest) => {
+    expect(match(query)?.rest).toBe(rest);
   });
 
   it("prefers the longest name", () => {

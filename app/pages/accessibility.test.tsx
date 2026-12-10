@@ -131,7 +131,11 @@ jest.mock("hooks/SFOpenData", () => ({
 // ─── Mock: Typesense hooks ───────────────────────────────────────────────────
 
 jest.mock("hooks/TypesenseHooks", () => ({
-  useTypesenseFacets: () => ({ categories: [], eligibilities: [] }),
+  useTypesenseFacets: () => ({
+    categories: [],
+    subcategories: [],
+    eligibilities: [],
+  }),
   useTopLevelCategories: () => ({ categories: [] }),
 }));
 

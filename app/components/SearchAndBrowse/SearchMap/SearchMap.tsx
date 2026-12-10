@@ -124,7 +124,10 @@ export const SearchMap = ({
     googleMapObject.fitBounds(bounds, 80);
   };
 
-  useEffect(() => setOpenGroupKey(null), [hits]);
+  useEffect(() => {
+    setOpenGroupKey(null);
+    pendingFocusKey.current = null;
+  }, [hits]);
 
   useEffect(() => {
     if (!showOnMapRequest) return;
@@ -245,7 +248,11 @@ export const SearchMap = ({
           lng={cluster.lng}
           cluster={cluster}
           isHighlighted={cluster.groups.some(isGroupHighlighted)}
-          onSelect={() => zoomToCluster(cluster)}
+          onSelect={() => {
+            // The marker disappears as the map zooms, without a mouse leave.
+            onMarkerHover?.(null);
+            zoomToCluster(cluster);
+          }}
           onHover={(hitIds) => onMarkerHover?.(hitIds)}
         />
       );
