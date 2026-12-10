@@ -50,9 +50,11 @@ describe("matchCategoryQuery", () => {
   });
 
   it("filters by category or subcategory", () => {
-    expect(match("family support")?.filter).toBe("categories:`Family Support`");
+    expect(match("family support")?.filter).toBe(
+      "categories:=`Family Support`"
+    );
     expect(match("mental health")?.filter).toBe(
-      "subcategories:`Mental Health`"
+      "subcategories:=`Mental Health`"
     );
   });
 });

@@ -12,21 +12,15 @@ jest.mock("react-instantsearch", () => ({
 }));
 
 jest.mock("hooks/SFOpenData", () => ({
-  useTopLevelCategories: () => ({
+  useCategoryTerms: () => ({
     data: [
-      { taxonomy_term_id: "1", taxonomy_term: "Health & Wellness" },
-      { taxonomy_term_id: "2", taxonomy_term: "Sports & Recreation" },
+      { name: "Health & Wellness", parents: [] },
+      { name: "Sports & Recreation", parents: [] },
+      { name: "Dental Care", parents: ["Health & Wellness"] },
+      { name: "Mental Health", parents: ["Health & Wellness"] },
+      { name: "Vision Care", parents: ["Health & Wellness"] },
+      { name: "Basketball", parents: ["Sports & Recreation"] },
     ],
-  }),
-  useSubcategories: (parentId: string | null) => ({
-    data:
-      parentId === "1"
-        ? [
-            { taxonomy_term: "Dental Care" },
-            { taxonomy_term: "Mental Health" },
-            { taxonomy_term: "Vision Care" },
-          ]
-        : null,
   }),
 }));
 

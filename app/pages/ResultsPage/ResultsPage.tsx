@@ -135,7 +135,7 @@ const ResultsPageContent = ({
     mode === "browse" || instantSearchResults !== previousPageResults
       ? latestResults
       : null;
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const { userLocation, aroundUserLocationRadius, aroundLatLng, boundingBox } =
     useAppContext();
@@ -358,6 +358,7 @@ const ResultsPageContent = ({
     setAroundRadius(DEFAULT_RADIUS);
     handleLocationClear();
     setIndexUiState((prev) => ({ ...prev, query: "" }));
+    setSearchParams({}, { replace: true });
     if (categoryMatch) {
       // The San Francisco area came from the category match.
       setCategoryMatch(null);
@@ -370,6 +371,7 @@ const ResultsPageContent = ({
     setAroundRadius,
     handleLocationClear,
     setIndexUiState,
+    setSearchParams,
     categoryMatch,
   ]);
 

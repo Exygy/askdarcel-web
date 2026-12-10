@@ -231,7 +231,12 @@ export function useCategoryTerms(): SFOpenDataHookResult<CategoryTerm[]> {
 
   const { data, error, isLoading } = useSWR<SFTaxonomy[]>(
     "sf-category-terms",
-    () => fetcher<SFTaxonomy[]>(url),
+    async () => {
+      // The fetcher resolves error responses too, and the portal's are objects.
+      const rows = await fetcher<unknown>(url);
+      if (!Array.isArray(rows)) throw new Error("Category list unavailable");
+      return rows as SFTaxonomy[];
+    },
     {
       ...SF_OPEN_DATA_SWR_CONFIG,
       refreshInterval: 1000 * 60 * 60, // 1 hour

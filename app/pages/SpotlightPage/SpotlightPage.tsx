@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { BlocksRenderer } from "@strapi/blocks-react-renderer";
@@ -199,8 +199,13 @@ const SpotlightItems = ({
         label={`Spotlight location: ${locationLabel(location)}`}
       />
     ) : null;
-  const hits = entries.flatMap((entry) =>
-    entry.kind === "resource" ? [entry.hit] : []
+  // The map closes its popup when it gets a new list.
+  const hits = useMemo(
+    () =>
+      entries.flatMap((entry) =>
+        entry.kind === "resource" ? [entry.hit] : []
+      ),
+    [entries]
   );
   // External links have no marker, so only resources are numbered.
   const numberByHitId = new Map(hits.map((hit, i) => [hit.id, i + 1]));

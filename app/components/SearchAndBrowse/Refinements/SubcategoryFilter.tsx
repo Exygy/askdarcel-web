@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import classNames from "classnames";
 import { useClearRefinements, useRefinementList } from "react-instantsearch";
-import { useSubcategories, useTopLevelCategories } from "hooks/SFOpenData";
+import { useCategoryTerms } from "hooks/SFOpenData";
 import { useSearchConfig } from "utils/SearchConfigContext";
 import { useResultCount, useSearchResults } from "../../../search/hooks";
 import chevronDown from "assets/img/chevron-down-orange.svg";
@@ -35,11 +35,10 @@ export const SubcategoryFilter = ({
 }: {
   categoryName: string;
 }) => {
-  const { data: categories } = useTopLevelCategories();
-  const categoryId =
-    categories?.find((c) => c.taxonomy_term === categoryName)
-      ?.taxonomy_term_id ?? null;
-  const { data: subcategories } = useSubcategories(categoryId);
+  const { data: terms } = useCategoryTerms();
+  const subcategoryNames = terms
+    ?.filter((term) => term.parents.includes(categoryName))
+    .map((term) => term.name);
 
   const { items, refine } = useRefinementList({
     attribute: "subcategories",
@@ -63,7 +62,7 @@ export const SubcategoryFilter = ({
     (hasSelection ? categoryTotal : resultsTotal) ?? lastAllCount.current;
   lastAllCount.current = allCount;
 
-  const names = new Set(subcategories?.map((s) => s.taxonomy_term));
+  const names = new Set(subcategoryNames);
   const buttons: Button[] = items
     .filter(
       (item) => names.has(item.value) && (item.count > 0 || item.isRefined)
@@ -113,7 +112,7 @@ export const SubcategoryFilter = ({
     });
   }, [isCollapsible, measured?.key, layoutKey]);
 
-  if (!subcategories || buttons.length === 0) return null;
+  if (!subcategoryNames || buttons.length === 0) return null;
 
   // The "All" button is counted with the others.
   const visibleCount =

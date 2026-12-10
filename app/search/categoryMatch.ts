@@ -57,6 +57,6 @@ export const matchCategoryQuery = (
   return {
     term,
     rest: queryWords.slice(length).join(" "),
-    filter: `${field}:\`${escapeFilterValue(term.name)}\``,
+    filter: `${field}:=\`${escapeFilterValue(term.name)}\``,
   };
 };
