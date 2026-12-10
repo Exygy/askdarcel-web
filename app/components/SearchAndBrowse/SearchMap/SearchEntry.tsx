@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import websiteConfig from "utils/websiteConfig";
 import { RelativeOpeningTime } from "components/DetailPage/RelativeOpeningTime";
-import { MapPinIcon, ClockIcon, XMarkIcon } from "@heroicons/react/16/solid";
+import { MapPinIcon, ClockIcon } from "@heroicons/react/16/solid";
 import type { SearchHit, Location, Address } from "../../../search/types";
 import "./SearchEntry.scss";
 
@@ -15,9 +15,7 @@ interface Props {
   lat: number;
   lng: number;
   location: Location;
-  onClose?: () => void;
   number?: number;
-  showClose?: boolean;
   onShowInList?: () => void;
 }
 
@@ -26,9 +24,7 @@ const SearchEntry = ({
   lat,
   lng,
   location,
-  onClose,
   number,
-  showClose = true,
   onShowInList,
 }: Props) => {
   const navigate = useNavigate();
@@ -49,9 +45,7 @@ const SearchEntry = ({
   const handleNavigate = (path: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    onClose?.();
-    // Use setTimeout to ensure tooltip closes before navigation
-    setTimeout(() => navigate(path), 0);
+    navigate(path);
   };
 
   // Build the path to the detail page
@@ -63,21 +57,6 @@ const SearchEntry = ({
 
   return (
     <div className="search-entry">
-      {showClose && (
-        <button
-          className="search-entry-close"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onClose?.();
-          }}
-          aria-label="Close"
-          type="button"
-        >
-          <XMarkIcon width={16} height={16} />
-        </button>
-      )}
-
       <h4 className="search-entry-name">
         <a href={detailPath} onClick={handleNavigate(detailPath)}>
           {number !== undefined && `${number}. `}

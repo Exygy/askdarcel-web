@@ -1,23 +1,21 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { useTopLevelCategories } from "hooks/TypesenseHooks";
 import { categoryToSlug } from "utils/categoryIcons";
 import styles from "./NoSearchResults.module.scss";
 
 export const NoSearchResults = ({
   query,
+  categories,
   isCitywide,
   onShowAll,
 }: {
   query: string;
+  categories: string[];
   isCitywide: boolean;
-  /** Only when the search was limited by "Search this area". */
+  /** Only when the search covered part of San Francisco. */
   onShowAll?: () => void;
 }) => {
-  const { categories } = useTopLevelCategories();
-  const names = categories
-    .map((category) => category.value)
-    .sort((a, b) => a.localeCompare(b));
+  const names = [...categories].sort((a, b) => a.localeCompare(b));
 
   return (
     <div className={styles.message}>

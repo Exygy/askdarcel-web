@@ -6,9 +6,6 @@ import React, {
   useState,
 } from "react";
 import GoogleMap from "google-map-react";
-import { Tooltip } from "react-tippy";
-import "react-tippy/dist/tippy.css";
-import SearchEntry from "components/SearchAndBrowse/SearchMap/SearchEntry";
 import {
   useAppContext,
   useAppContextUpdater,
@@ -16,16 +13,14 @@ import {
   SF_BOUNDING_BOX,
   COORDS_MID_SAN_FRANCISCO,
 } from "utils";
-import { groupHitsByLocation, computeGridOffset } from "utils/map";
 import { Button } from "components/ui/inline/Button/Button";
 import {
   createMapOptions,
   UserLocationMarker,
-  CustomMarker,
   SearchLocationMarker,
 } from "components/ui/MapElements";
 import "./SearchMap.scss";
-import type { SearchHit, Location } from "../../../search/types";
+import type { SearchHit } from "../../../search/types";
 import config from "../../../config";
 import { SearchMapActions } from "components/SearchAndBrowse/SearchResults/SearchResults";
 import {
@@ -54,12 +49,10 @@ interface SearchMapProps {
   handleSearchMapAction: (searchMapAction: SearchMapActions) => void;
   customCenter?: { lat: number; lng: number } | null;
   customZoom?: number | null;
-  highlightedHitId?: string | null;
   /** Increment to trigger a fitBounds reset to the initial map view. */
   resetViewCount?: number;
   showSearchAreaButton?: boolean;
   children?: React.ReactNode;
-  numbered?: boolean;
   highlightedHitIds?: string[];
   onMarkerHover?: (hitIds: string[] | null) => void;
   onShowInList?: (hitId: string) => void;
@@ -73,11 +66,9 @@ export const SearchMap = ({
   handleSearchMapAction,
   customCenter,
   customZoom,
-  highlightedHitId,
   resetViewCount,
   showSearchAreaButton = true,
   children,
-  numbered = false,
   highlightedHitIds = [],
   onMarkerHover,
   onShowInList,
@@ -86,13 +77,9 @@ export const SearchMap = ({
   const [googleMapObject, setMapObject] = useState<google.maps.Map | null>(
     null
   );
-  const [clickedHitId, setClickedHitId] = useState<string | null>(null);
   const [openGroupKey, setOpenGroupKey] = useState<string | null>(null);
   const markerRefs = useRef(new Map<string, HTMLButtonElement>());
-  const markerGroups = useMemo(
-    () => (numbered ? buildMarkerGroups(hits) : []),
-    [numbered, hits]
-  );
+  const markerGroups = useMemo(() => buildMarkerGroups(hits), [hits]);
   const closeDetails = useCallback(() => setOpenGroupKey(null), []);
   const [zoom, setZoom] = useState<number | null>(null);
   const pendingFocusKey = useRef<string | null>(null);
@@ -234,12 +221,10 @@ export const SearchMap = ({
     }
   }
 
-  const groupedHits = numbered ? {} : groupHitsByLocation(hits);
-
   const isGroupHighlighted = (group: MarkerCluster["groups"][number]) =>
     group.items.some((item) => highlightedHitIds.includes(item.hit.id));
 
-  const numberedMarkers = clusters.map((cluster) => {
+  const resultMarkers = clusters.map((cluster) => {
     if (cluster.groups.length > 1) {
       return (
         <ClusterMarker
@@ -283,52 +268,6 @@ export const SearchMap = ({
         onShowInList={onShowInList}
       />
     );
-  });
-
-  const markers = Object.keys(groupedHits).flatMap((key) => {
-    const group = groupedHits[key];
-    const total = group.length;
-
-    if (total === 1) {
-      const { hit, location } = group[0];
-      return (
-        <GoogleSearchHitMarkerWorkaround
-          key={`${location.id}-single`}
-          lat={Number(location.lat)}
-          lng={Number(location.long)}
-          hit={hit}
-          location={location}
-          isHighlighted={highlightedHitId === hit.id || clickedHitId === hit.id}
-          onTooltipShow={() => setClickedHitId(hit.id)}
-          onTooltipHide={() => setClickedHitId(null)}
-        />
-      );
-    } else {
-      const epicenterLat = Number(group[0].location.lat);
-      const epicenterLng = Number(group[0].location.long);
-
-      const groupMarkers = group.map((item, index) => {
-        const { offsetLat, offsetLng } = computeGridOffset(index, total, {
-          lat: epicenterLat,
-          lng: epicenterLng,
-        });
-        return (
-          <GoogleSearchHitMarkerWorkaround
-            key={`${item.location.id}-${index}`}
-            lat={offsetLat}
-            lng={offsetLng}
-            hit={item.hit}
-            location={item.location}
-            isHighlighted={
-              highlightedHitId === item.hit.id || clickedHitId === item.hit.id
-            }
-            onTooltipShow={() => setClickedHitId(item.hit.id)}
-            onTooltipHide={() => setClickedHitId(null)}
-          />
-        );
-      });
-      return groupMarkers.reverse();
-    }
   });
 
   return (
@@ -400,81 +339,10 @@ export const SearchMap = ({
               key="search-location"
             />
           )}
-          {numbered ? numberedMarkers : markers}
+          {resultMarkers}
           {children}
         </GoogleMap>
       </div>
     </div>
   );
 };
-
-// The GoogleMap component expects children to be passed lat/long,
-// even though we don't use them here.
-//
-/* eslint-disable react/no-unused-prop-types */
-const GoogleSearchHitMarkerWorkaround = ({
-  hit,
-  lat,
-  lng,
-  location,
-  isHighlighted,
-  onTooltipShow,
-  onTooltipHide,
-}: {
-  lat: number;
-  lng: number;
-  hit: SearchHit;
-  location: Location;
-  isHighlighted?: boolean;
-  onTooltipShow?: () => void;
-  onTooltipHide?: () => void;
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleOpen = () => {
-    setIsOpen(true);
-    onTooltipShow?.();
-  };
-
-  const handleClose = () => {
-    setIsOpen(false);
-    onTooltipHide?.();
-  };
-
-  return (
-    // TODO: Figure out why TS complaining after pckg update
-    /* eslint-disable @typescript-eslint/ban-ts-comment */
-    // @ts-ignore
-    <Tooltip
-      arrow
-      html={
-        <SearchEntry
-          hit={hit}
-          lat={lat}
-          lng={lng}
-          location={location}
-          onClose={handleClose}
-        />
-      }
-      interactive
-      open={isOpen}
-      onRequestClose={handleClose}
-      position="bottom"
-      theme="light"
-      trigger="click"
-      useContext
-      onShow={handleOpen}
-      onHide={handleClose}
-      style={{ display: "inline-block", transform: "translate(-50%, -100%)" }}
-      popperOptions={{
-        modifiers: {
-          flip: { enabled: false },
-          preventOverflow: { boundariesElement: "viewport" },
-        },
-      }}
-    >
-      <CustomMarker isHighlighted={isHighlighted} />
-    </Tooltip>
-  );
-};
-/* eslint-enable react/no-unused-prop-types */

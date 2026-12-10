@@ -3,20 +3,15 @@ import { MemoryRouter } from "react-router-dom";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NoSearchResults } from "./NoSearchResults";
 
-jest.mock("hooks/TypesenseHooks", () => ({
-  useTopLevelCategories: () => ({
-    categories: [
-      { value: "Sports & Recreation", count: 333 },
-      { value: "Family Support", count: 1053 },
-    ],
-    isLoading: false,
-  }),
-}));
-
-const renderMessage = (props: Parameters<typeof NoSearchResults>[0]) =>
+const renderMessage = (
+  props: Omit<Parameters<typeof NoSearchResults>[0], "categories">
+) =>
   render(
     <MemoryRouter>
-      <NoSearchResults {...props} />
+      <NoSearchResults
+        categories={["Sports & Recreation", "Family Support"]}
+        {...props}
+      />
     </MemoryRouter>
   );
 

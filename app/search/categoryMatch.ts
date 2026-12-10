@@ -1,3 +1,5 @@
+import { escapeFilterValue } from "utils/filterStringBuilder";
+
 export interface CategoryTerm {
   name: string;
   field: "categories" | "subcategories";
@@ -43,10 +45,6 @@ const textAfter = (query: string, count: number) => {
   return tokens.slice(index).join(" ");
 };
 
-// Backticks, because some names have parentheses, which Typesense can't
-// parse inside single quotes.
-const escapeFilterValue = (value: string) => value.replace(/`/g, "\\`");
-
 /**
  * Finds the category or subcategory whose name the search starts with,
  * preferring the longest name.
@@ -75,6 +73,8 @@ export const matchCategoryQuery = (
   return {
     term,
     rest: textAfter(query, length) ?? queryWords.slice(length).join(" "),
+    // Backticks, because some names have parentheses, which Typesense
+    // can't parse inside single quotes.
     filter: `${term.field}:=\`${escapeFilterValue(term.name)}\``,
   };
 };

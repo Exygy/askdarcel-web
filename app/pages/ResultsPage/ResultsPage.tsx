@@ -68,6 +68,15 @@ const buildBoundingBoxConfig = (bb: string) => ({
   minimumAroundRadius: undefined,
 });
 
+/** Removes every location limit from the search. */
+const NO_GEO_CONFIG = {
+  insideBoundingBox: undefined,
+  aroundLatLng: undefined,
+  aroundRadius: undefined,
+  aroundPrecision: undefined,
+  minimumAroundRadius: undefined,
+};
+
 // Map radius values to appropriate zoom levels
 const RADIUS_TO_ZOOM: Record<number, number> = {
   805: 16, // 0.5 miles
@@ -184,13 +193,7 @@ const ResultsPageContent = ({
     } else {
       setGeoSearchEnabled(false);
       setIsMapArea(false);
-      updateConfig({
-        insideBoundingBox: undefined,
-        aroundLatLng: undefined,
-        aroundRadius: undefined,
-        aroundPrecision: undefined,
-        minimumAroundRadius: undefined,
-      });
+      updateConfig(NO_GEO_CONFIG);
       setBoundingBox(initialBoundingBox.current);
       setResetViewCount((c) => c + 1);
       if (userLocation) {
@@ -236,11 +239,7 @@ const ResultsPageContent = ({
       setBoundingBox(initialBoundingBox.current);
       lastAppliedGeo.current = "";
       updateConfig({
-        insideBoundingBox: undefined,
-        aroundLatLng: undefined,
-        aroundRadius: undefined,
-        aroundPrecision: undefined,
-        minimumAroundRadius: undefined,
+        ...NO_GEO_CONFIG,
         filters: buildFilterString({ eligibilities }),
       });
     }
@@ -352,14 +351,7 @@ const ResultsPageContent = ({
           updateConfig(buildBoundingBoxConfig(initialBoundingBox.current));
         } else {
           // geo is opt-in in search mode; clear any stale geo params without re-enabling filtering.
-          updateConfig({
-            hitsPerPage: HITS_PER_PAGE,
-            insideBoundingBox: undefined,
-            aroundLatLng: undefined,
-            aroundRadius: undefined,
-            aroundPrecision: undefined,
-            minimumAroundRadius: undefined,
-          });
+          updateConfig({ hitsPerPage: HITS_PER_PAGE, ...NO_GEO_CONFIG });
         }
       }
     }
@@ -420,13 +412,7 @@ const ResultsPageContent = ({
     // Search mode starts without a location filter, so return to that.
     setGeoSearchEnabled(false);
     setIsMapArea(false);
-    updateConfig({
-      insideBoundingBox: undefined,
-      aroundLatLng: undefined,
-      aroundRadius: undefined,
-      aroundPrecision: undefined,
-      minimumAroundRadius: undefined,
-    });
+    updateConfig(NO_GEO_CONFIG);
     setBoundingBox(initialBoundingBox.current);
     setResetViewCount((c) => c + 1);
     lastAppliedGeo.current = "";
@@ -545,6 +531,9 @@ const ResultsPageContent = ({
         ) : hasNoResults && mode === "search" ? (
           <NoSearchResults
             query={searchQuery || query}
+            categories={categoryTerms
+              .filter((term) => term.field === "categories")
+              .map((term) => term.name)}
             isCitywide={!isMapArea && !filterState.applied.locationCoords}
             onShowAll={
               isMapArea || filterState.applied.locationCoords
@@ -553,7 +542,7 @@ const ResultsPageContent = ({
             }
           />
         ) : hasNoResults ? (
-          <NoSearchResultsDisplay query={null} />
+          <NoSearchResultsDisplay />
         ) : (
           <>
             <SearchResultsHeader
@@ -598,7 +587,6 @@ const ResultsPageContent = ({
         customCenter={customMapCenter}
         customZoom={customMapZoom}
         resetViewCount={resetViewCount}
-        numbered
         highlightedHitIds={highlightedHitIds}
         onMarkerHover={setMarkerHoverHitIds}
         onShowInList={handleShowInList}
@@ -735,9 +723,10 @@ export const ResultsPage = () => {
     }
 
     const typesenseCategoryName = category.name.replace(/'/g, "\\'");
+    // The first search covers the San Francisco area, like every later one.
     const browseInitialConfig = {
+      ...buildBoundingBoxConfig(SF_BOUNDING_BOX),
       filters: `categories:'${typesenseCategoryName}'`,
-      hitsPerPage: HITS_PER_PAGE,
     };
 
     return (

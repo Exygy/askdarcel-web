@@ -1,11 +1,7 @@
 import React from "react";
 import type { CategoryMatch } from "../../../search/categoryMatch";
+import { joinWithAnd } from "../SearchMap/ResultMarkerGroup";
 import styles from "./CategoryMatchNotice.module.scss";
-
-const joinWithAnd = (parts: string[]) =>
-  parts.length < 2
-    ? parts.join("")
-    : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 
 export const CategoryMatchNotice = ({
   match,

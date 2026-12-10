@@ -283,7 +283,6 @@ const SpotlightItems = ({
           mobileMapIsCollapsed={false}
           handleSearchMapAction={() => undefined}
           showSearchAreaButton={false}
-          numbered
           highlightedHitIds={highlightedHitIds}
           onMarkerHover={setMarkerHoverHitIds}
           onShowInList={handleShowInList}

@@ -229,7 +229,6 @@ export const ResultMarkerGroup = forwardRef<
                 lng={group.lng}
                 location={group.location}
                 number={number}
-                showClose={false}
                 onShowInList={
                   onShowInList ? () => onShowInList(hit.id) : undefined
                 }
