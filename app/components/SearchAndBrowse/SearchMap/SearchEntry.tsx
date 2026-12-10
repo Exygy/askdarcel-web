@@ -53,7 +53,7 @@ const SearchEntry = ({
     hit.path ||
     (type === "service"
       ? `/services/${hit.service_id}`
-      : `/organizations/${hit.id}`);
+      : `/organizations/${hit.organization_id}`);
 
   return (
     <div className="search-entry">
