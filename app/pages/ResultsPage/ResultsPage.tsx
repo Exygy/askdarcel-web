@@ -46,7 +46,11 @@ import { buildFilterString } from "utils/filterStringBuilder";
 import { useCategoryTerms } from "hooks/SFOpenData";
 import { CategoryMatchNotice } from "components/SearchAndBrowse/SearchResults/CategoryMatchNotice";
 import { HITS_PER_PAGE } from "../../search/constants";
-import { CategoryMatch, matchCategoryQuery } from "../../search/categoryMatch";
+import {
+  CategoryMatch,
+  CategoryTerm,
+  matchCategoryQuery,
+} from "../../search/categoryMatch";
 
 type ResultsPageMode = "search" | "browse";
 
@@ -77,12 +81,15 @@ interface ResultsPageContentProps {
   mode: ResultsPageMode;
   category?: { name: string; slug: string };
   typesenseCategoryName?: string;
+  /** Search mode: the categories and subcategories a search can match. */
+  categoryTerms?: CategoryTerm[];
 }
 
 const ResultsPageContent = ({
   mode,
   category,
   typesenseCategoryName,
+  categoryTerms = [],
 }: ResultsPageContentProps) => {
   const { updateConfig, currentConfig } = useSearchConfig();
   const filterState = useFilterState();
@@ -107,22 +114,27 @@ const ResultsPageContent = ({
   } | null>(null);
   // True after "Search this area", until the visitor returns to all of SF.
   const [isMapArea, setIsMapArea] = useState(false);
-  const { data: categoryTerms, error: categoryTermsError } = useCategoryTerms();
-  // Without the category list, searches run as plain text searches.
-  const categoryTermsReady = categoryTerms !== null || !!categoryTermsError;
   const [categoryMatch, setCategoryMatch] = useState<CategoryMatch | null>(
     null
   );
   const [textSearchQuery, setTextSearchQuery] = useState<string | null>(null);
   const { goToPage, currentPage } = useSearchPagination();
   const {
-    results: searchResults,
+    results: latestResults,
     isIdle,
     isSearching,
+    isError,
     query,
   } = useSearchResults();
   const { clearAll: clearRefinements } = useClearRefinements();
-  const { setIndexUiState } = useInstantSearch();
+  const { setIndexUiState, results: instantSearchResults } = useInstantSearch();
+  // InstantSearch keeps the results of the previous page's search until this
+  // page's first search returns. Showing them flashes the wrong map pins.
+  const [previousPageResults] = useState(instantSearchResults);
+  const searchResults =
+    mode === "browse" || instantSearchResults !== previousPageResults
+      ? latestResults
+      : null;
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const { userLocation, aroundUserLocationRadius, aroundLatLng, boundingBox } =
@@ -157,8 +169,6 @@ const ResultsPageContent = ({
 
     const searchQuery = searchParams.get("q");
     if (!searchQuery) return;
-    // Wait for the category list so a category search doesn't run twice.
-    if (!categoryTermsReady) return;
 
     if (isInitialSearchRef.current) {
       isInitialSearchRef.current = false;
@@ -185,17 +195,17 @@ const ResultsPageContent = ({
       clearRefinements();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, categoryTermsReady]);
+  }, [location]);
 
   useEffect(() => {
-    if (mode !== "search" || !categoryTermsReady) return;
+    if (mode !== "search") return;
     const searchQuery = searchParams.get("q");
     if (!searchQuery) return;
 
     const match =
       textSearchQuery === searchQuery
         ? null
-        : matchCategoryQuery(searchQuery, categoryTerms ?? []);
+        : matchCategoryQuery(searchQuery, categoryTerms);
     const eligibilities = filterState.applied.selectedEligibilities;
 
     if (match) {
@@ -223,7 +233,7 @@ const ResultsPageContent = ({
     }
     setCategoryMatch(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, categoryTermsReady, textSearchQuery]);
+  }, [location, textSearchQuery]);
 
   // Browse mode: clear query and refinements when category changes.
   useEffect(() => {
@@ -440,9 +450,7 @@ const ResultsPageContent = ({
   // Search mode: show initial loader before first results arrive.
   // Browse mode: show loader until map is initialized.
   const isInitialLoad =
-    mode === "search"
-      ? !categoryTermsReady || (!searchResults && isSearching)
-      : !isMapInitialized;
+    mode === "search" ? !searchResults && !isError : !isMapInitialized;
 
   const hasNoResults =
     mode === "search"
@@ -626,6 +634,7 @@ export const ResultsPage = () => {
 
   // All hooks must be called unconditionally before any early returns.
   const facets = useTypesenseFacets();
+  const { data: categoryTerms, error: categoryTermsError } = useCategoryTerms();
 
   const category = useMemo(() => {
     if (mode !== "browse" || !facets) return null;
@@ -682,9 +691,15 @@ export const ResultsPage = () => {
     );
   }
 
+  // Wait for the category list so the first search is the right one. Without
+  // it, searches run as plain text searches.
+  if (!categoryTerms && !categoryTermsError) {
+    return <Loader />;
+  }
+
   return (
     <SearchConfigProvider initialConfig={searchInitialConfig}>
-      <ResultsPageContent mode="search" />
+      <ResultsPageContent mode="search" categoryTerms={categoryTerms ?? []} />
     </SearchConfigProvider>
   );
 };
