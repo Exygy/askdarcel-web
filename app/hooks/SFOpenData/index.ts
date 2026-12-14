@@ -85,6 +85,7 @@ export {
   useTopLevelCategories,
   useSubcategories,
   useAllEligibilities,
+  useCategoryTerms,
 } from "./useTaxonomy";
 
 // Schedule hooks

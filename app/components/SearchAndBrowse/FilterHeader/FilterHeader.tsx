@@ -56,6 +56,8 @@ const FilterHeader = ({
 
   const { showPrintResultsBtn } = websiteConfig;
   const showPrint = isSearchResultsPage || showPrintResultsBtn;
+  // Browse pages show subcategories outside this panel.
+  const allFiltersLabel = isSearchResultsPage ? "All filters" : "More filters";
 
   const closeMenu = useCallback(() => setActiveFilterMenu(null), []);
 
@@ -217,12 +219,12 @@ const FilterHeader = ({
             iconVariant="before"
             size="base"
           >
-            All filters
+            {allFiltersLabel}
           </Button>
           <FilterDropdown
             isOpen={activeFilterMenu === "all"}
             onClose={closeMenu}
-            title="All Filters"
+            title={allFiltersLabel}
             triggerRef={allFiltersButtonRef}
             footer={makeFooter()}
           >

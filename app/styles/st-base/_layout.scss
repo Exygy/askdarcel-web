@@ -88,21 +88,6 @@ pre {
   }
 }
 
-.tippy-tooltip {
-  padding: $general-spacing-xs;
-
-  &:hover {
-    .arrow-regular {
-      background: #eee;
-    }
-  }
-
-  .card {
-    border: 0;
-    text-align: left;
-  }
-}
-
 .rendered-markdown {
   a {
     text-decoration: underline;

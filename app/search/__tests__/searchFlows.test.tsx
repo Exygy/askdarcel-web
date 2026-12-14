@@ -129,6 +129,7 @@ jest.mock("hooks/TypesenseHooks", () => ({
       { value: "Housing", count: 10 },
       { value: "Food", count: 8 },
     ],
+    subcategories: [],
     eligibilities: [],
   }),
   useTopLevelCategories: () => ({
@@ -271,23 +272,49 @@ describe("Search Flow Integration Tests", () => {
   // ---------------------------------------------------------------
   // Flow 1: Text search from home page → query present, no category
   // ---------------------------------------------------------------
-  describe("Flow 1: Text search (/search?q=food)", () => {
+  describe("Flow 1: Text search (/search?q=pantry)", () => {
     it("sends query with no category filter", async () => {
       render(
-        <MemoryRouter initialEntries={["/search?q=food"]}>
-          <TestWrapper initialQuery="food">
+        <MemoryRouter initialEntries={["/search?q=pantry"]}>
+          <TestWrapper initialQuery="pantry">
             <ResultsPage />
           </TestWrapper>
         </MemoryRouter>
       );
 
       await waitFor(() => {
-        const match = findSearchCallWith((p) => p.query === "food");
+        const match = findSearchCallWith((p) => p.query === "pantry");
         expect(match).not.toBeNull();
       });
 
-      const params = findSearchCallWith((p) => p.query === "food")!;
+      const params = findSearchCallWith((p) => p.query === "pantry")!;
       expect(params.filters || "").toBeFalsy();
+    });
+  });
+
+  // ---------------------------------------------------------------
+  // Flow 1b: A search that names a category shows that category's results
+  // ---------------------------------------------------------------
+  describe("Flow 1b: Category search (/search?q=food+bank)", () => {
+    it("filters to the category in the San Francisco area and searches the rest", async () => {
+      render(
+        <MemoryRouter initialEntries={["/search?q=food+bank"]}>
+          <TestWrapper initialQuery="food bank">
+            <ResultsPage />
+          </TestWrapper>
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        const match = findSearchCallWith((p) => p.query === "bank");
+        expect(match).not.toBeNull();
+      });
+
+      const params = findSearchCallWith((p) => p.query === "bank")!;
+      expect(params.filters).toBe("categories:=`Food`");
+      expect(params.insideBoundingBox).toEqual([
+        [37.83, -122.52, 37.7, -122.35],
+      ]);
     });
   });
 
@@ -388,8 +415,8 @@ describe("Search Flow Integration Tests", () => {
   describe("Flow 5: Fresh keyword search has no geo filter", () => {
     it("does not include insideBoundingBox or aroundLatLng on a fresh search", async () => {
       render(
-        <MemoryRouter initialEntries={["/search?q=food"]}>
-          <TestWrapper initialQuery="food">
+        <MemoryRouter initialEntries={["/search?q=pantry"]}>
+          <TestWrapper initialQuery="pantry">
             <ResultsPage />
           </TestWrapper>
         </MemoryRouter>
@@ -397,7 +424,7 @@ describe("Search Flow Integration Tests", () => {
 
       // Wait for the query call to land.
       await waitFor(() => {
-        const match = findSearchCallWith((p) => p.query === "food");
+        const match = findSearchCallWith((p) => p.query === "pantry");
         expect(match).not.toBeNull();
       });
 
@@ -406,7 +433,7 @@ describe("Search Flow Integration Tests", () => {
       // Use truthy check: null/undefined insideBoundingBox means no geo applied.
       const geoCall = findSearchCallWith(
         (p) =>
-          p.query === "food" &&
+          p.query === "pantry" &&
           (!!p.insideBoundingBox ||
             (p.aroundLatLng !== undefined && p.aroundLatLng !== ""))
       );
@@ -475,8 +502,8 @@ describe("Search Flow Integration Tests", () => {
   describe("Flow 7: 'Search this area' enables geo filter", () => {
     it("applies insideBoundingBox only after 'Search this area' is clicked", async () => {
       render(
-        <MemoryRouter initialEntries={["/search?q=food"]}>
-          <TestWrapper initialQuery="food">
+        <MemoryRouter initialEntries={["/search?q=pantry"]}>
+          <TestWrapper initialQuery="pantry">
             <ResultsPage />
           </TestWrapper>
         </MemoryRouter>
@@ -516,9 +543,9 @@ describe("Search Flow Integration Tests", () => {
   describe("Flow 8: Same-term re-search after 'Search this area' clears geo", () => {
     it("removes insideBoundingBox when the same query is re-submitted", async () => {
       render(
-        <MemoryRouter initialEntries={["/search?q=food"]}>
-          <TestWrapper initialQuery="food">
-            <SearchSubmitSimulator query="food" />
+        <MemoryRouter initialEntries={["/search?q=pantry"]}>
+          <TestWrapper initialQuery="pantry">
+            <SearchSubmitSimulator query="pantry" />
             <ResultsPage />
           </TestWrapper>
         </MemoryRouter>
@@ -541,7 +568,7 @@ describe("Search Flow Integration Tests", () => {
       // calls that happen after the submit from earlier geo calls.
       const callCountBeforeSubmit = mockSearch.mock.calls.length;
 
-      // Re-submit the same query "food".
+      // Re-submit the same query "pantry".
       fireEvent.click(screen.getByTestId("submit-search-btn"));
 
       // Wait until at least one new search fires, then verify the most-recent
@@ -578,7 +605,7 @@ describe("Search Flow Integration Tests", () => {
         return (
           <button
             data-testid="nav-to-search"
-            onClick={() => navigate("/search?q=food")}
+            onClick={() => navigate("/search?q=pantry")}
           >
             Search Food
           </button>
@@ -623,19 +650,19 @@ describe("Search Flow Integration Tests", () => {
         expect(screen.getByTestId("search-map-mock")).toBeInTheDocument();
       });
 
-      // Wait for a search with query="food" to arrive.
+      // Wait for a search with query="pantry" to arrive.
       await waitFor(() => {
-        expect(findSearchCallWith((p) => p.query === "food")).not.toBeNull();
+        expect(findSearchCallWith((p) => p.query === "pantry")).not.toBeNull();
       });
 
-      // The most-recent call must have "food" as the query and must NOT
+      // The most-recent call must have "pantry" as the query and must NOT
       // include the browse page's category filter or any geo params.
       await waitFor(() => {
         const allCalls = mockSearch.mock.calls;
         const lastCall = allCalls[allCalls.length - 1];
         const raw = lastCall[0]?.[0]?.params ?? lastCall[0]?.[0];
         const p = parseParams(raw);
-        expect(p.query).toBe("food");
+        expect(p.query).toBe("pantry");
       });
       const finalCalls = mockSearch.mock.calls;
       const finalLast = finalCalls[finalCalls.length - 1];
@@ -653,15 +680,15 @@ describe("Search Flow Integration Tests", () => {
   describe("Flow 9: Sequential searches update query", () => {
     it("search query updates when navigating to a different query", async () => {
       const { unmount } = render(
-        <MemoryRouter initialEntries={["/search?q=food"]}>
-          <TestWrapper initialQuery="food">
+        <MemoryRouter initialEntries={["/search?q=pantry"]}>
+          <TestWrapper initialQuery="pantry">
             <ResultsPage />
           </TestWrapper>
         </MemoryRouter>
       );
 
       await waitFor(() => {
-        const match = findSearchCallWith((p) => p.query === "food");
+        const match = findSearchCallWith((p) => p.query === "pantry");
         expect(match).not.toBeNull();
       });
 

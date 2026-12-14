@@ -1,5 +1,6 @@
 import React from "react";
 import { useInstantSearch } from "react-instantsearch-core";
+import { useSearchParams } from "react-router-dom";
 import styles from "./SearchHeaderSection.module.scss";
 
 /**
@@ -11,7 +12,9 @@ export const SearchHeaderSection = ({
   descriptionText: string;
 }) => {
   const { indexUiState } = useInstantSearch();
-  const query = indexUiState.query;
+  const [searchParams] = useSearchParams();
+  // The index query can be shorter than the visitor's words; see SiteSearchInput.
+  const query = searchParams.get("q") || indexUiState.query;
   return (
     <div className={styles.searchHeaderContainer}>
       <div className={styles.searchHeaderContainerLeft}>

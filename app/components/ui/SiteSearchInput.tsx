@@ -10,10 +10,14 @@ import styles from "./SiteSearchInput.module.scss";
  */
 export const SiteSearchInput = () => {
   const { query, setQuery } = useSearchQuery();
-  const [inputValue, setInputValue] = useState(query);
   const navigate = useNavigate();
   const location = useLocation();
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // On /search, the query sent to the index can be shorter than the visitor's
+  // words, when they name a category.
+  const shownQuery =
+    location.pathname === "/search" ? searchParams.get("q") ?? query : query;
+  const [inputValue, setInputValue] = useState(shownQuery);
 
   const submitSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -28,10 +32,9 @@ export const SiteSearchInput = () => {
     return false;
   };
 
-  // Sync input with InstantSearch query
   useEffect(() => {
-    setInputValue(query);
-  }, [query]);
+    setInputValue(shownQuery);
+  }, [shownQuery]);
 
   return (
     <form

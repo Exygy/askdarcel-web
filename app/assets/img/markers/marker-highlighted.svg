@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="52" height="65" viewBox="0 0 52 65" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Pin" filter="url(#filter0_d_0_8)">
+<use xlink:href="#stroke0_0_8" fill="#111928"/>
+<mask id="stroke1_0_8" maskUnits="userSpaceOnUse" x="3" y="2" width="46" height="59" fill="black">
+<rect fill="white" x="3" y="2" width="46" height="59"/>
+<use xlink:href="#stroke0_0_8"/>
+</mask>
+<path d="M26 58L10.0916 37.1212C7.83276 34.1566 6.44725 30.6197 6.09138 26.9096C5.73552 23.1995 6.42346 19.4637 8.07762 16.1237C9.73178 12.7838 12.2863 9.97248 15.4531 8.00699C18.6199 6.04149 22.2729 5 26 5C29.7272 5 33.3802 6.04149 36.5469 8.00699C39.7137 9.97248 42.2682 12.7838 43.9224 16.1237C45.5766 19.4637 46.2645 23.1995 45.9086 26.9096C45.5528 30.6197 44.1673 34.1566 41.9084 37.1212L26 58Z" stroke-width="6" stroke-linejoin="round" stroke="white" mask="url(#stroke1_0_8)"/>
+</g>
+<defs>
+<filter id="filter0_d_0_8" x="0" y="0" width="52" height="65" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1"/>
+<feGaussianBlur stdDeviation="1.5"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_8"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_8" result="shape"/>
+</filter>
+<path id="stroke0_0_8" d="M26 58L10.0916 37.1212C7.83276 34.1566 6.44725 30.6197 6.09138 26.9096C5.73552 23.1995 6.42346 19.4637 8.07762 16.1237C9.73178 12.7838 12.2863 9.97248 15.4531 8.00699C18.6199 6.04149 22.2729 5 26 5C29.7272 5 33.3802 6.04149 36.5469 8.00699C39.7137 9.97248 42.2682 12.7838 43.9224 16.1237C45.5766 19.4637 46.2645 23.1995 45.9086 26.9096C45.5528 30.6197 44.1673 34.1566 41.9084 37.1212L26 58Z"/>
+</defs>
+</svg>

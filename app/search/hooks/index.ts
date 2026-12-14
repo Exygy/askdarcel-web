@@ -10,3 +10,4 @@ export { useSearchQuery } from "./useSearchQuery";
 export { useClearRefinements } from "./useClearRefinements";
 export { useSearchConfigure } from "./useSearchConfigure";
 export { useSearchCapabilities } from "./useSearchCapabilities";
+export { useResultCount } from "./useResultCount";

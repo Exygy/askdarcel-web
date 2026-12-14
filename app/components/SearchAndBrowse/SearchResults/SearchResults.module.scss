@@ -74,6 +74,35 @@
   }
 }
 
+.citywideTotal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: $general-spacing-xs;
+  font-size: 14px;
+  color: $text-secondary;
+
+  @media screen and (max-width: $break-tablet-p) {
+    padding: 0 $general-spacing-md;
+  }
+}
+
+.showAll {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: inherit;
+  font-weight: 600;
+  color: $text-link;
+  cursor: pointer;
+
+  &:hover {
+    color: $text-link-hover;
+    text-decoration: underline;
+  }
+}
+
 .searchResultsHeader {
   display: flex;
   justify-content: space-between;
@@ -135,10 +164,11 @@
   }
 }
 
+// A 2px dark border, drawn as the border plus a 1px shadow so the card
+// doesn't change size.
 .searchResultHighlighted {
-  border-color: #007ac7;
-  background-color: #f0f7fc;
-  box-shadow: 0 0 0 1px #007ac7;
+  border-color: $color-tertiary;
+  box-shadow: 0 0 0 1px $color-tertiary;
 }
 
 .searchResultContentContainer {
@@ -171,6 +201,26 @@
 .serviceOf {
   font-size: 14px;
   line-height: 125%;
+}
+
+.resultNumber {
+  color: $text-link;
+}
+
+.showOnMap {
+  margin-left: $general-spacing-md;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: inherit;
+  font-weight: 600;
+  color: $text-link;
+  cursor: pointer;
+
+  &:hover {
+    color: $text-link-hover;
+    text-decoration: underline;
+  }
 }
 
 .titleLink,
