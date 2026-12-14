@@ -35,8 +35,14 @@ const metersBetween = (
 
 type LocationEntries = ReturnType<typeof groupHitsByLocation>[string];
 
-export const buildMarkerGroups = (hits: SearchHit[]): MarkerGroup[] => {
-  const numberByHitId = new Map(hits.map((hit, i) => [hit.id, i + 1]));
+/** `firstNumber` is the number of the first result on the page. */
+export const buildMarkerGroups = (
+  hits: SearchHit[],
+  firstNumber = 1
+): MarkerGroup[] => {
+  const numberByHitId = new Map(
+    hits.map((hit, i) => [hit.id, firstNumber + i])
+  );
   const places: {
     key: string;
     lat: number;
@@ -77,11 +83,15 @@ export const joinWithAnd = (parts: string[]) =>
     ? parts.join("")
     : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 
-// The wide marker fits two numbers, such as "17, 18".
-export const markerLabel = (numbers: number[]) =>
-  numbers.length <= 2
-    ? numbers.join(", ")
-    : `${numbers.slice(0, 2).join(", ")} +${numbers.length - 2}`;
+// The wide marker fits about nine characters, such as "17, 18 +2". Longer
+// labels, from three-digit numbers on later pages, show one number.
+export const markerLabel = (numbers: number[]) => {
+  const label =
+    numbers.length <= 2
+      ? numbers.join(", ")
+      : `${numbers.slice(0, 2).join(", ")} +${numbers.length - 2}`;
+  return label.length <= 9 ? label : `${numbers[0]} +${numbers.length - 1}`;
+};
 
 export const markerAriaLabel = (group: MarkerGroup) => {
   const numbers = group.items.map((item) => String(item.number));
@@ -103,8 +113,11 @@ export interface MarkerCluster {
   groups: MarkerGroup[];
 }
 
+// Matches the wide marker in ResultMarker, used for labels over 2 characters.
 const markerBox = (group: MarkerGroup) =>
-  group.items.length > 1 ? { w: 66, h: 40 } : { w: 32, h: 43 };
+  markerLabel(group.items.map((item) => item.number)).length > 2
+    ? { w: 66, h: 40 }
+    : { w: 32, h: 43 };
 
 export const clusterMarkerGroups = (
   groups: MarkerGroup[],

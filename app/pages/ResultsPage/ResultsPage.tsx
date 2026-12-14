@@ -446,6 +446,8 @@ const ResultsPageContent = ({
   }, []);
 
   const searchMapHitData = searchResults || { hits: [], nbHits: 0 };
+  // Numbers continue across pages, matching "Showing 21 - 40".
+  const firstResultNumber = currentPage * HITS_PER_PAGE + 1;
 
   const highlightedHitIds =
     markerHoverHitIds ?? (hoveredHitId ? [hoveredHitId] : []);
@@ -559,6 +561,7 @@ const ResultsPageContent = ({
                   <SearchResult
                     hit={hit}
                     index={index}
+                    number={firstResultNumber + index}
                     ref={index === 0 ? handleFirstResultFocus : null}
                     isHighlighted={highlightedHitIds.includes(hit.id)}
                     onMouseEnter={() => setHoveredHitId(hit.id)}
@@ -591,6 +594,7 @@ const ResultsPageContent = ({
         onMarkerHover={setMarkerHoverHitIds}
         onShowInList={handleShowInList}
         showOnMapRequest={showOnMapRequest}
+        firstNumber={firstResultNumber}
       />
     </div>
   );

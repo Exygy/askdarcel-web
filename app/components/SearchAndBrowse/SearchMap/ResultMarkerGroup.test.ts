@@ -55,6 +55,15 @@ describe("buildMarkerGroups", () => {
     expect(groups[0].items).toEqual([{ hit: hits[0], number: 1 }]);
   });
 
+  it("continues the numbering on later pages", () => {
+    const page2 = buildMarkerGroups(hits, 21);
+    expect(page2.map((g) => g.items.map((item) => item.number))).toEqual([
+      [21],
+      [22],
+      [22, 23],
+    ]);
+  });
+
   it("gives a result with several locations a marker at each", () => {
     const withTwo = groups.filter((g) =>
       g.items.some((item) => item.hit.id === "2")
@@ -80,6 +89,12 @@ describe("markerLabel", () => {
 
   it("counts the numbers that don't fit", () => {
     expect(markerLabel([3, 5, 12, 14])).toBe("3, 5 +2");
+    expect(markerLabel([17, 18, 19, 20])).toBe("17, 18 +2");
+  });
+
+  it("shows one number when two three-digit numbers don't fit", () => {
+    expect(markerLabel([101, 102])).toBe("101, 102");
+    expect(markerLabel([101, 102, 115])).toBe("101 +2");
   });
 });
 

@@ -58,6 +58,8 @@ interface SearchMapProps {
   onShowInList?: (hitId: string) => void;
   /** A new requestId focuses the hit's marker and opens its details. */
   showOnMapRequest?: { hitId: string; requestId: number } | null;
+  /** The number of the first result on the page. */
+  firstNumber?: number;
 }
 
 export const SearchMap = ({
@@ -73,13 +75,17 @@ export const SearchMap = ({
   onMarkerHover,
   onShowInList,
   showOnMapRequest,
+  firstNumber = 1,
 }: SearchMapProps) => {
   const [googleMapObject, setMapObject] = useState<google.maps.Map | null>(
     null
   );
   const [openGroupKey, setOpenGroupKey] = useState<string | null>(null);
   const markerRefs = useRef(new Map<string, HTMLButtonElement>());
-  const markerGroups = useMemo(() => buildMarkerGroups(hits), [hits]);
+  const markerGroups = useMemo(
+    () => buildMarkerGroups(hits, firstNumber),
+    [hits, firstNumber]
+  );
   const closeDetails = useCallback(() => setOpenGroupKey(null), []);
   const [zoom, setZoom] = useState<number | null>(null);
   const pendingFocusKey = useRef<string | null>(null);
