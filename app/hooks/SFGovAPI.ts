@@ -1,5 +1,7 @@
 import useSWR from "swr";
+import moment from "moment";
 import { SF_OPEN_DATA_BASE_URL } from "./SFOpenData/constants";
+import { buildSoQLUrl } from "./SFOpenData/soqlUtils";
 
 // Interface for the SF Gov API data structure
 export interface SFGovEvent {
@@ -56,25 +58,34 @@ async function fetchEvents(url: string): Promise<SFGovEvent[]> {
 }
 
 /**
- * Hook to fetch all events from SF Gov Open Data API
- * Shows all events regardless of date
+ * Hook to fetch the events from SF Gov Open Data API that end today or later,
+ * or ended in the last week.
  */
-export function useAllSFGovEvents(limit = 1000): SFGovEventsHookResult {
-  const url = `${SF_OPEN_DATA_BASE_URL}/8i3s-ih2a.json`;
+export function useAllSFGovEvents(limit = 5000): SFGovEventsHookResult {
+  // A week of past events lets visitors step back a few days in the calendar.
+  const since = moment().subtract(7, "days").format("YYYY-MM-DD");
+  // The portal returns 1,000 rows unless asked for more, and current events
+  // alone exceed that.
+  const url = buildSoQLUrl(`${SF_OPEN_DATA_BASE_URL}/8i3s-ih2a.json`, {
+    where: `event_end_date >= '${since}' OR (event_end_date IS NULL AND event_start_date >= '${since}')`,
+    limit,
+  });
 
   const { data, error, isLoading } = useSWR<SFGovEvent[]>(
-    `sfgov-all-events-${limit}`,
+    `sfgov-events-since-${since}-${limit}`,
     () => fetchEvents(url),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: true,
       refreshInterval: 1000 * 60 * 30, // Refresh every 30 minutes
+      // The key changes each day; keep the calendar up while the new day loads.
+      keepPreviousData: true,
     }
   );
 
   return {
     data: data || null,
     error,
-    isLoading,
+    isLoading: isLoading && !data,
   };
 }

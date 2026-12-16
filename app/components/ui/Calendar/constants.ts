@@ -20,4 +20,10 @@ export const DAY_MAP: { [key: string]: number } = {
   Th: 4,
   F: 5,
   Sa: 6,
+  // Also in the portal data: "S" for Sunday (as in "Sa,S") and the longer
+  // forms in ranges such as "Tue-Fri" and "Tue-Sat".
+  S: 0,
+  Tue: 2,
+  Fri: 5,
+  Sat: 6,
 };
