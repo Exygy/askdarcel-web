@@ -55,15 +55,29 @@ async function fetchEvents(url: string): Promise<SFGovEvent[]> {
   return body;
 }
 
+/** The date as YYYY-MM-DD in the visitor's time zone. */
+const localDate = (date: Date) =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+
 /**
- * Hook to fetch all events from SF Gov Open Data API
- * Shows all events regardless of date
+ * Hook to fetch the events from SF Gov Open Data API that haven't ended.
  */
-export function useAllSFGovEvents(limit = 1000): SFGovEventsHookResult {
-  const url = `${SF_OPEN_DATA_BASE_URL}/8i3s-ih2a.json`;
+export function useAllSFGovEvents(limit = 5000): SFGovEventsHookResult {
+  const today = localDate(new Date());
+  // The portal returns 1,000 rows unless asked for more, and the dataset has
+  // more than that, most of them past events.
+  const params = new URLSearchParams({
+    $where: `event_end_date >= '${today}' OR (event_end_date IS NULL AND event_start_date >= '${today}')`,
+    $limit: String(limit),
+  });
+  const url = `${SF_OPEN_DATA_BASE_URL}/8i3s-ih2a.json?${params}`;
 
   const { data, error, isLoading } = useSWR<SFGovEvent[]>(
-    `sfgov-all-events-${limit}`,
+    `sfgov-current-events-${today}-${limit}`,
     () => fetchEvents(url),
     {
       revalidateOnFocus: false,
